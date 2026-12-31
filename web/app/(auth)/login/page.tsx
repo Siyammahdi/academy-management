@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useTransition } from 'react'
+import { Suspense, useState, useSyncExternalStore, useTransition } from 'react'
 import type { FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -21,6 +21,47 @@ import { homePathForRoles, login } from '@/lib/auth'
 import { loginErrorMessage } from '@/lib/auth-errors'
 import { ApiError } from '@/lib/api'
 
+const DEMO_LOGINS = [
+  {
+    label: 'Admin',
+    email: 'demo-admin@annahda.local',
+    password: 'DemoAdmin123!',
+  },
+  {
+    label: 'Teacher',
+    email: 'demo-teacher@annahda.local',
+    password: 'DemoTeacher123!',
+  },
+  {
+    label: 'Student',
+    email: 'demo-student@annahda.local',
+    password: 'DemoStudent123!',
+  },
+] as const
+
+const subscribeNoop = () => () => {}
+
+function isDemoHost(hostname: string): boolean {
+  const host = hostname.toLowerCase()
+  if (
+    host === 'annahda.net' ||
+    host === 'www.annahda.net' ||
+    host.endsWith('.annahda.net')
+  ) {
+    return false
+  }
+  return host === 'localhost' || host.endsWith('.vercel.app')
+}
+
+function useShowDemoQuickFill(): boolean {
+  const hostname = useSyncExternalStore(
+    subscribeNoop,
+    () => window.location.hostname,
+    () => '',
+  )
+  return isDemoHost(hostname)
+}
+
 function isSafeInternalPath(value: string | null): value is string {
   return Boolean(value && value.startsWith('/') && !value.startsWith('//'))
 }
@@ -29,6 +70,7 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
+  const showDemoQuickFill = useShowDemoQuickFill()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -176,6 +218,37 @@ function LoginForm() {
       >
         {isPending ? 'Signing in…' : 'Sign in'}
       </Button>
+
+      {showDemoQuickFill ? (
+        <div className="space-y-2.5 rounded-xl bg-primary-wash/70 p-4">
+          <p className="text-xs font-semibold tracking-wider text-primary-strong uppercase">
+            Demo / test accounts (preview &amp; localhost only)
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Fills credentials for throwaway test accounts. Hidden on annahda.net.
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_LOGINS.map((account) => (
+              <Button
+                key={account.label}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 bg-background"
+                disabled={isPending}
+                onClick={() => {
+                  setEmail(account.email)
+                  setPassword(account.password)
+                  setError(null)
+                  setFieldErrors({})
+                }}
+              >
+                {account.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </form>
   )
 }

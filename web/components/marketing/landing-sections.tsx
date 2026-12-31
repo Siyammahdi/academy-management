@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
+  AlignRightIcon,
   ArrowRightIcon,
   BookOpenIcon,
   CheckIcon,
@@ -16,6 +17,7 @@ import {
   MicOffIcon,
   PauseIcon,
   PlayIcon,
+  ScrollTextIcon,
   SendIcon,
   UserIcon,
   UserRoundIcon,
@@ -482,10 +484,14 @@ export function LandingContrast() {
   )
 }
 
+const PATH_ICONS = [AlignRightIcon, BookOpenIcon, ScrollTextIcon]
+
 /**
- * 3. Learning Path: clean full-width editorial information rows.
- * No cards, no metaphor — separated by thin sand hairlines with generous whitespace.
- * Deep emerald accent on the final row. Light one-shot stagger reveal on scroll.
+ * 3. Learning Path: editorial information rows enhanced with:
+ * - Left sticky emerald-duotone arch manuscript (desktop), arch crop banner (tablet/phone)
+ * - Subtle geometric lattice section background & sand band behind rows
+ * - Low-opacity Arabic specimen watermark + small line icon per row
+ * Light one-shot fade/rise stagger only — CSS sticky, zero JS pinning.
  */
 export function LandingLearningPath() {
   const { learningPath } = LANDING_CONTENT
@@ -506,6 +512,22 @@ export function LandingLearningPath() {
           ease: 'power3.out',
           clearProps: 'transform',
           scrollTrigger: { trigger: root, start: 'top 84%', once: true },
+        },
+      )
+    }
+
+    const media = root.querySelector('[data-path-media]')
+    if (media) {
+      gsap.fromTo(
+        media,
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.58,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: media, start: 'top 86%', once: true },
         },
       )
     }
@@ -537,7 +559,13 @@ export function LandingLearningPath() {
       className="relative scroll-mt-20 border-b border-sand bg-ivory py-16 sm:py-20 lg:py-24"
       aria-labelledby="path-heading"
     >
-      <Container width="marketing" className="space-y-8 sm:space-y-10">
+      {/* Very subtle geometric pattern across section background */}
+      <GeometricPattern
+        opacity={0.035}
+        className="absolute inset-0 text-emerald-deep"
+      />
+
+      <Container width="marketing" className="relative z-10 space-y-8 sm:space-y-10">
         <ChapterHeader
           chapter={learningPath.chapter}
           eyebrow={learningPath.eyebrow}
@@ -546,107 +574,216 @@ export function LandingLearningPath() {
           headingId="path-heading"
         />
 
-        <div>
-          {/* Desktop column headings strip */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+          {/* Visual column: sticky arch manuscript on desktop, top arch banner on tablet, compact arch on phone */}
           <div
-            aria-hidden
-            className="hidden grid-cols-12 gap-6 border-b border-sand pb-3 lg:grid"
+            data-path-media
+            className="mx-auto w-full max-w-xs sm:max-w-md lg:sticky lg:top-24 lg:col-span-4 lg:mx-0 lg:max-w-none lg:self-start"
           >
-            <span className="col-span-4 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              ধাপ ও পর্যায়
-            </span>
-            <span className="col-span-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              {columnLabels.whatYouLearn}
-            </span>
-            <span className="col-span-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              {columnLabels.outcome}
-            </span>
-            <span className="col-span-2 text-right text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              {columnLabels.duration}
-            </span>
+            <div className="relative pt-3 pr-3">
+              {/* Subtle offset geometric pattern frame behind the arch */}
+              <div
+                aria-hidden
+                style={{
+                  backgroundColor: '#EAE2D1',
+                  borderColor: 'rgba(20, 97, 74, 0.3)',
+                }}
+                className="pointer-events-none absolute top-0 right-0 bottom-3 left-3 overflow-hidden rounded-t-full border"
+              >
+                <GeometricPattern
+                  opacity={0.2}
+                  className="absolute inset-0 text-emerald-deep"
+                />
+              </div>
+
+              {/* Arch-shaped manuscript image with flat emerald duotone overlay */}
+              <div
+                style={{
+                  backgroundColor: '#0A3527',
+                  borderColor: 'rgba(10, 53, 39, 0.28)',
+                }}
+                className="relative h-44 w-full overflow-hidden rounded-t-full border sm:h-52 lg:h-[29rem]"
+              >
+                <Image
+                  src={learningPath.image.src}
+                  alt={learningPath.image.alt}
+                  fill
+                  sizes="(min-width: 1024px) 380px, (min-width: 640px) 448px, 320px"
+                  className="object-cover"
+                  style={{
+                    filter: 'grayscale(1) contrast(1.12) brightness(1.04)',
+                  }}
+                />
+                {/* Flat emerald duotone tint (no gradients) */}
+                <div
+                  aria-hidden
+                  style={{
+                    backgroundColor: '#14614A',
+                    mixBlendMode: 'multiply',
+                    opacity: 0.9,
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                />
+                <div
+                  aria-hidden
+                  style={{
+                    backgroundColor: '#0A3527',
+                    opacity: 0.32,
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                />
+                {/* Subtle inner hairline arch border */}
+                <div
+                  aria-hidden
+                  style={{ borderColor: 'rgba(250, 247, 240, 0.28)' }}
+                  className="pointer-events-none absolute inset-2.5 rounded-t-full border"
+                />
+              </div>
+            </div>
           </div>
 
-          <ol className="divide-y divide-sand border-b border-sand">
-            {learningPath.levels.map((step) => {
-              const isFinal = Boolean(step.highlight)
-              return (
-                <li
-                  key={step.index}
-                  data-path-row
-                  className={cn(
-                    'grid grid-cols-1 gap-y-5 py-8 transition-colors sm:py-9 md:grid-cols-2 md:gap-x-8 md:gap-y-6 lg:grid-cols-12 lg:items-baseline lg:gap-x-6 lg:py-10',
-                    isFinal &&
-                      '-mx-4 border-l-4 border-l-emerald-deep bg-[#EEF3F0] pl-3 pr-4 sm:-mx-6 sm:pl-5 sm:pr-6 lg:-mx-5 lg:pl-4 lg:pr-5',
-                  )}
-                >
-                  {/* Number + Headline + small Arabic specimen */}
-                  <div className="flex items-start gap-4 sm:gap-5 md:col-span-2 lg:col-span-4 lg:items-baseline">
+          {/* Editorial rows inside subtle sand band */}
+          <div
+            style={{ backgroundColor: '#F3EDE1', borderColor: '#E2D8C5' }}
+            className="overflow-hidden rounded-2xl border lg:col-span-8"
+          >
+            <ol className="divide-y divide-sand">
+              {learningPath.levels.map((step, idx) => {
+                const isFinal = Boolean(step.highlight)
+                const StepIcon = PATH_ICONS[idx % PATH_ICONS.length]!
+                const watermarkFontSize =
+                  idx === 0 ? '6.5rem' : idx === 1 ? '4.75rem' : '3rem'
+
+                return (
+                  <li
+                    key={step.index}
+                    data-path-row
+                    style={
+                      isFinal
+                        ? {
+                            backgroundColor: '#E5EDE8',
+                            borderLeft: '4px solid #0A3527',
+                          }
+                        : undefined
+                    }
+                    className={cn(
+                      'relative overflow-hidden px-5 py-7 sm:px-7 sm:py-8 lg:px-8 lg:py-9',
+                      isFinal && 'pl-4 sm:pl-6 lg:pl-7',
+                    )}
+                  >
+                    {/* Large low-opacity Arabic specimen watermark on the right */}
                     <span
-                      className={cn(
-                        'shrink-0 font-display text-[2.4rem] leading-none font-normal tabular-nums sm:text-[2.75rem] lg:text-[3.1rem]',
-                        isFinal ? 'text-emerald-deep' : 'text-emerald-mid',
-                      )}
+                      aria-hidden
+                      dir="rtl"
+                      lang="ar"
+                      className="pointer-events-none absolute right-5 bottom-2 z-0 select-none whitespace-nowrap leading-none font-normal sm:right-7 lg:right-8 lg:bottom-2.5"
+                      style={{
+                        fontFamily: ARABIC_FONT,
+                        fontSize: watermarkFontSize,
+                        color: isFinal ? '#0A3527' : '#14614A',
+                        opacity: isFinal ? 0.08 : 0.06,
+                      }}
                     >
-                      {step.index}
+                      {step.arabicExample}
                     </span>
-                    <div className="min-w-0 space-y-1.5">
-                      <h3 className="font-display text-2xl leading-[1.3] font-medium text-ink sm:text-[1.65rem]">
-                        {step.title}
-                      </h3>
-                      <span
-                        dir="rtl"
-                        lang="ar"
-                        className={cn(
-                          'inline-block rounded border px-2 py-0.5 text-lg leading-[1.35] font-normal',
-                          isFinal
-                            ? 'border-emerald-deep/25 bg-ivory text-emerald-deep'
-                            : 'border-sand bg-primary-wash/70 text-emerald-deep',
-                        )}
-                        style={{ fontFamily: ARABIC_FONT }}
+
+                    <div className="relative z-10 space-y-5">
+                      {/* Number + Headline + small line icon + supporting Arabic pill */}
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                        <div className="flex items-baseline gap-3.5 sm:gap-4">
+                          <span
+                            className={cn(
+                              'shrink-0 font-display text-4xl leading-none font-normal tabular-nums sm:text-5xl',
+                              isFinal ? 'text-emerald-deep' : 'text-emerald-mid',
+                            )}
+                          >
+                            {step.index}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                            <span
+                              aria-hidden
+                              style={{
+                                borderColor: isFinal
+                                  ? 'rgba(10, 53, 39, 0.25)'
+                                  : '#D5C9B2',
+                              }}
+                              className={cn(
+                                'flex size-7 shrink-0 items-center justify-center rounded-full border bg-ivory',
+                                isFinal ? 'text-emerald-deep' : 'text-emerald-mid',
+                              )}
+                            >
+                              <StepIcon className="size-3.5" strokeWidth={2} />
+                            </span>
+                            <h3 className="font-display text-2xl leading-snug font-medium text-ink">
+                              {step.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="inline-block rounded border bg-ivory px-2.5 py-0.5 text-base leading-normal font-normal text-emerald-deep"
+                          style={{
+                            fontFamily: ARABIC_FONT,
+                            borderColor: isFinal
+                              ? 'rgba(10, 53, 39, 0.25)'
+                              : '#D5C9B2',
+                          }}
+                        >
+                          {step.arabicExample}
+                        </span>
+                      </div>
+
+                      {/* 3 editorial info columns */}
+                      <div
+                        style={{
+                          borderColor: isFinal
+                            ? 'rgba(10, 53, 39, 0.14)'
+                            : '#DFD4BF',
+                        }}
+                        className="grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-12 lg:gap-5"
                       >
-                        {step.arabicExample}
-                      </span>
+                        <div className="space-y-1 lg:col-span-5">
+                          <span className="block text-xs font-semibold tracking-wider text-emerald-mid uppercase">
+                            {columnLabels.whatYouLearn}
+                          </span>
+                          <p className="font-sans text-sm leading-relaxed text-ink sm:text-base">
+                            {step.whatYouLearn}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1 lg:col-span-5">
+                          <span className="block text-xs font-semibold tracking-wider text-emerald-mid uppercase">
+                            {columnLabels.outcome}
+                          </span>
+                          <p className="font-sans text-sm leading-relaxed text-ink sm:text-base">
+                            {step.outcome}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1 sm:col-span-2 lg:col-span-2 lg:text-right">
+                          <span className="block text-xs font-semibold tracking-wider text-emerald-mid uppercase">
+                            {columnLabels.duration}
+                          </span>
+                          <span
+                            className={cn(
+                              'inline-flex font-sans text-sm font-medium',
+                              isFinal
+                                ? 'text-emerald-deep'
+                                : 'text-muted-foreground',
+                            )}
+                          >
+                            {step.duration}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Column 1: What you learn */}
-                  <div className="space-y-1 lg:col-span-3">
-                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
-                      {columnLabels.whatYouLearn}
-                    </span>
-                    <p className="font-sans text-[15px] leading-[1.68] text-ink/85">
-                      {step.whatYouLearn}
-                    </p>
-                  </div>
-
-                  {/* Column 2: Outcome */}
-                  <div className="space-y-1 lg:col-span-3">
-                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
-                      {columnLabels.outcome}
-                    </span>
-                    <p className="font-sans text-[15px] leading-[1.68] text-ink/85">
-                      {step.outcome}
-                    </p>
-                  </div>
-
-                  {/* Column 3: Duration placeholder */}
-                  <div className="space-y-1 md:col-span-2 lg:col-span-2 lg:text-right">
-                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
-                      {columnLabels.duration}
-                    </span>
-                    <span
-                      className={cn(
-                        'inline-flex font-sans text-sm font-medium',
-                        isFinal ? 'text-emerald-deep' : 'text-muted-foreground',
-                      )}
-                    >
-                      {step.duration}
-                    </span>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
         </div>
       </Container>
     </section>

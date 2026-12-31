@@ -130,6 +130,10 @@ export const LANDING_CONTENT = {
     eyebrow: 'পাঠ্যক্রম',
     heading: 'তিন ধাপের যাত্রা',
     line: 'শুরু থেকে মূল আরবি পাঠ — তিনটি স্পষ্ট ধাপ।',
+    image: {
+      src: '/marketing/academy-primary.jpg',
+      alt: 'ঐতিহাসিক আরবি ক্যালিগ্রাফি পাণ্ডুলিপি',
+    },
     columnLabels: {
       whatYouLearn: 'কী শিখবেন',
       outcome: 'শেষে যা পারবেন',

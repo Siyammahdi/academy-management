@@ -12,13 +12,12 @@ export interface LandingNavLink {
 
 export interface LandingLevelSlot {
   index: string
-  tag: string
-  arabicExample: string
-  arabicCaption: string
-  arabicScale: 'letter' | 'word' | 'sentence'
   title: string
-  line: string
-  tone: 'light' | 'mid' | 'deep'
+  arabicExample: string
+  whatYouLearn: string
+  outcome: string
+  duration: string
+  highlight?: boolean
 }
 
 export interface LandingDaySlot {
@@ -130,37 +129,37 @@ export const LANDING_CONTENT = {
     chapter: '০২',
     eyebrow: 'পাঠ্যক্রম',
     heading: 'তিন ধাপের যাত্রা',
-    line: 'একটি হরফ থেকে পূর্ণ আরবি বাক্য — ধাপে ধাপে অগ্রগতি।',
+    line: 'শুরু থেকে মূল আরবি পাঠ — তিনটি স্পষ্ট ধাপ।',
+    columnLabels: {
+      whatYouLearn: 'কী শিখবেন',
+      outcome: 'শেষে যা পারবেন',
+      duration: 'সময়কাল',
+    },
     levels: [
       {
         index: '০১',
-        tag: 'ধাপ ০১ · শুরু',
-        arabicExample: 'ع',
-        arabicCaption: 'হরফ · আইন',
-        arabicScale: 'letter',
         title: 'ভিত্তি পর্যায়',
-        line: 'হরফ চিনে শুদ্ধ উচ্চারণে পড়তে পারবেন।',
-        tone: 'light',
+        arabicExample: 'ع',
+        whatYouLearn: 'হরফ, মাখরাজ, হারাকাত ও মৌলিক শব্দগঠন।',
+        outcome: 'শুদ্ধ উচ্চারণে দেখে আরবি পড়তে পারবেন।',
+        duration: 'সময়কাল (স্লট)',
       },
       {
         index: '০২',
-        tag: 'ধাপ ০২ · গঠন',
-        arabicExample: 'عِلْمٌ',
-        arabicCaption: 'শব্দ · ইলমুন (জ্ঞান)',
-        arabicScale: 'word',
         title: 'মাঝারি পর্যায়',
-        line: 'শব্দ ও মৌলিক ব্যাকরণ বুঝে পড়বেন।',
-        tone: 'mid',
+        arabicExample: 'عِلْمٌ',
+        whatYouLearn: 'শব্দভাণ্ডার, মৌলিক ব্যাকরণ ও বাক্যগঠন।',
+        outcome: 'সাধারণ আরবি বাক্য বুঝে পড়তে পারবেন।',
+        duration: 'সময়কাল (স্লট)',
       },
       {
         index: '০৩',
-        tag: 'ধাপ ০৩ · পাঠ',
-        arabicExample: 'العِلْمُ نُورٌ',
-        arabicCaption: 'বাক্য · জ্ঞান আলোস্বরূপ',
-        arabicScale: 'sentence',
         title: 'উচ্চতর পর্যায়',
-        line: 'মূল আরবি বাক্য পড়ে অর্থ বিশ্লেষণ করবেন।',
-        tone: 'deep',
+        arabicExample: 'العِلْمُ نُورٌ',
+        whatYouLearn: 'পাঠ বিশ্লেষণ, অনুবাদ ও সাবলীল চর্চা।',
+        outcome: 'মূল আরবি পাঠ পড়ে অর্থ বিশ্লেষণ করবেন।',
+        duration: 'সময়কাল (স্লট)',
+        highlight: true,
       },
     ] as LandingLevelSlot[],
   },

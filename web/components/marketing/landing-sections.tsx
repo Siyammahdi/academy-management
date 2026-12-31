@@ -483,9 +483,9 @@ export function LandingContrast() {
 }
 
 /**
- * 3. Learning Path: editorial journal progression across 3 stages.
- * Color deepens from light sand -> mid emerald-sage -> deep emerald.
- * Light one-shot scroll reveal: connecting line draws once, cards fade/rise stagger once.
+ * 3. Learning Path: clean full-width editorial information rows.
+ * No cards, no metaphor — separated by thin sand hairlines with generous whitespace.
+ * Deep emerald accent on the final row. Light one-shot stagger reveal on scroll.
  */
 export function LandingLearningPath() {
   const { learningPath } = LANDING_CONTENT
@@ -510,69 +510,34 @@ export function LandingLearningPath() {
       )
     }
 
-    const mm = gsap.matchMedia()
-    mm.add('(min-width: 768px)', () => {
-      const hLine = root.querySelector('[data-path-line-x]')
-      if (hLine) {
-        gsap.fromTo(
-          hLine,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.8,
-            ease: 'power2.out',
-            clearProps: 'transform',
-            scrollTrigger: { trigger: root, start: 'top 78%', once: true },
-          },
-        )
-      }
-    })
-
-    mm.add('(max-width: 767px)', () => {
-      const vLine = root.querySelector('[data-path-line-y]')
-      if (vLine) {
-        gsap.fromTo(
-          vLine,
-          { scaleY: 0 },
-          {
-            scaleY: 1,
-            duration: 0.8,
-            ease: 'power2.out',
-            clearProps: 'transform',
-            scrollTrigger: { trigger: root, start: 'top 80%', once: true },
-          },
-        )
-      }
-    })
-
-    const cards = root.querySelectorAll('[data-path-card]')
-    if (cards.length) {
+    const rows = root.querySelectorAll('[data-path-row]')
+    if (rows.length) {
       gsap.fromTo(
-        cards,
-        { opacity: 0, y: 16 },
+        rows,
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.56,
-          stagger: 0.11,
+          duration: 0.5,
+          stagger: 0.09,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: cards[0], start: 'top 84%', once: true },
+          scrollTrigger: { trigger: rows[0], start: 'top 86%', once: true },
         },
       )
     }
-
-    return () => mm.revert()
   }, [])
+
+  const { columnLabels } = learningPath
 
   return (
     <section
       ref={rootRef}
       id="path"
-      className="relative scroll-mt-20 overflow-hidden border-b border-sand bg-ivory py-16 sm:py-20 lg:py-24"
+      className="relative scroll-mt-20 border-b border-sand bg-ivory py-16 sm:py-20 lg:py-24"
       aria-labelledby="path-heading"
     >
-      <Container width="marketing" className="relative z-10 space-y-10 sm:space-y-12">
+      <Container width="marketing" className="space-y-8 sm:space-y-10">
         <ChapterHeader
           chapter={learningPath.chapter}
           eyebrow={learningPath.eyebrow}
@@ -581,146 +546,103 @@ export function LandingLearningPath() {
           headingId="path-heading"
         />
 
-        <div className="relative">
-          {/* Thin horizontal connecting line (desktop/tablet) */}
+        <div>
+          {/* Desktop column headings strip */}
           <div
             aria-hidden
-            className="absolute top-1.5 right-0 left-0 hidden h-px bg-sand md:block"
-          />
-          <div
-            data-path-line-x
-            aria-hidden
-            className="absolute top-1.5 right-0 left-0 hidden h-px origin-left bg-emerald-mid md:block"
-          />
+            className="hidden grid-cols-12 gap-6 border-b border-sand pb-3 lg:grid"
+          >
+            <span className="col-span-4 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              ধাপ ও পর্যায়
+            </span>
+            <span className="col-span-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              {columnLabels.whatYouLearn}
+            </span>
+            <span className="col-span-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              {columnLabels.outcome}
+            </span>
+            <span className="col-span-2 text-right text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              {columnLabels.duration}
+            </span>
+          </div>
 
-          {/* Thin vertical connecting line (phone) */}
-          <div
-            aria-hidden
-            className="absolute top-2 bottom-6 left-[5px] w-px bg-sand md:hidden"
-          />
-          <div
-            data-path-line-y
-            aria-hidden
-            className="absolute top-2 bottom-6 left-[5px] w-px origin-top bg-emerald-mid md:hidden"
-          />
-
-          <ol className="grid gap-6 md:grid-cols-3 md:gap-5 lg:gap-7">
-            {learningPath.levels.map((entry) => {
-              const isLight = entry.tone === 'light'
-              const isMid = entry.tone === 'mid'
-              const isDeep = entry.tone === 'deep'
-
-              const arabicSize =
-                entry.arabicScale === 'letter'
-                  ? 'text-6xl leading-[1.08] lg:text-7xl'
-                  : entry.arabicScale === 'word'
-                    ? 'text-4xl leading-[1.28] md:text-[2.6rem] lg:text-[3.3rem]'
-                    : 'text-3xl leading-[1.4] md:text-[1.7rem] lg:text-[2.2rem]'
-
-              const cardStyle = isLight
-                ? { backgroundColor: '#F4EEE1', borderColor: '#DDD1BA' }
-                : isMid
-                  ? { backgroundColor: '#DCE8E1', borderColor: '#B5CBBF' }
-                  : { backgroundColor: '#0A3527', borderColor: '#0A3527' }
-
-              const dividerStyle = isLight
-                ? { borderColor: '#DDD1BA' }
-                : isMid
-                  ? { borderColor: '#BDD0C5' }
-                  : { borderColor: 'rgba(250, 247, 240, 0.2)' }
-
+          <ol className="divide-y divide-sand border-b border-sand">
+            {learningPath.levels.map((step) => {
+              const isFinal = Boolean(step.highlight)
               return (
                 <li
-                  key={entry.index}
-                  className="relative pl-7 md:flex md:flex-col md:pl-0"
+                  key={step.index}
+                  data-path-row
+                  className={cn(
+                    'grid grid-cols-1 gap-y-5 py-8 transition-colors sm:py-9 md:grid-cols-2 md:gap-x-8 md:gap-y-6 lg:grid-cols-12 lg:items-baseline lg:gap-x-6 lg:py-10',
+                    isFinal &&
+                      '-mx-4 border-l-4 border-l-emerald-deep bg-[#EEF3F0] pl-3 pr-4 sm:-mx-6 sm:pl-5 sm:pr-6 lg:-mx-5 lg:pl-4 lg:pr-5',
+                  )}
                 >
-                  {/* Minimal anchor dot aligned with the thin connecting line */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'absolute top-1.5 left-0 z-10 block size-3 shrink-0 rounded-full border-2 md:static md:mb-5',
-                      isLight && 'border-emerald-mid bg-ivory',
-                      isMid && 'border-emerald-mid bg-[#DCE8E1]',
-                      isDeep && 'border-emerald-deep bg-emerald-deep',
-                    )}
-                  />
-
-                  <article
-                    data-path-card
-                    style={cardStyle}
-                    className={cn(
-                      'flex h-full flex-col justify-between rounded-2xl border p-6 lg:p-8',
-                      isDeep ? 'text-ivory' : 'text-ink',
-                    )}
-                  >
-                    {/* Top editorial journal label & folio number */}
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span
-                        className={cn(
-                          'font-sans text-[11px] font-semibold tracking-[0.14em] uppercase',
-                          isDeep ? 'text-sand' : 'text-emerald-mid',
-                        )}
-                      >
-                        {entry.tag}
-                      </span>
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'font-mono text-xs tabular-nums',
-                          isDeep ? 'text-ivory/55' : 'text-muted-foreground/75',
-                        )}
-                      >
-                        {entry.index}
-                      </span>
-                    </div>
-
-                    {/* Large Arabic specimen stage (equal height so titles align cleanly across desktop/tablet) */}
-                    <div
-                      style={dividerStyle}
-                      className="my-7 flex min-h-[8rem] flex-col items-center justify-center border-y py-5 text-center lg:my-8 lg:min-h-[9.5rem]"
+                  {/* Number + Headline + small Arabic specimen */}
+                  <div className="flex items-start gap-4 sm:gap-5 md:col-span-2 lg:col-span-4 lg:items-baseline">
+                    <span
+                      className={cn(
+                        'shrink-0 font-display text-[2.4rem] leading-none font-normal tabular-nums sm:text-[2.75rem] lg:text-[3.1rem]',
+                        isFinal ? 'text-emerald-deep' : 'text-emerald-mid',
+                      )}
                     >
+                      {step.index}
+                    </span>
+                    <div className="min-w-0 space-y-1.5">
+                      <h3 className="font-display text-2xl leading-[1.3] font-medium text-ink sm:text-[1.65rem]">
+                        {step.title}
+                      </h3>
                       <span
                         dir="rtl"
                         lang="ar"
                         className={cn(
-                          'block select-none whitespace-nowrap font-normal',
-                          arabicSize,
-                          isDeep ? 'text-ivory' : 'text-emerald-deep',
+                          'inline-block rounded border px-2 py-0.5 text-lg leading-[1.35] font-normal',
+                          isFinal
+                            ? 'border-emerald-deep/25 bg-ivory text-emerald-deep'
+                            : 'border-sand bg-primary-wash/70 text-emerald-deep',
                         )}
                         style={{ fontFamily: ARABIC_FONT }}
                       >
-                        {entry.arabicExample}
-                      </span>
-                      <span
-                        className={cn(
-                          'mt-3 font-sans text-xs tracking-wide',
-                          isDeep ? 'text-ivory/75' : 'text-muted-foreground',
-                        )}
-                      >
-                        {entry.arabicCaption}
+                        {step.arabicExample}
                       </span>
                     </div>
+                  </div>
 
-                    {/* Editorial serif headline & short Bangla capability line */}
-                    <div>
-                      <h3
-                        className={cn(
-                          'font-display text-2xl leading-[1.32] font-medium lg:text-[1.75rem]',
-                          isDeep ? 'text-ivory' : 'text-ink',
-                        )}
-                      >
-                        {entry.title}
-                      </h3>
-                      <p
-                        className={cn(
-                          'mt-2 font-sans text-[15px] leading-[1.68]',
-                          isDeep ? 'text-ivory/82' : 'text-muted-foreground',
-                        )}
-                      >
-                        {entry.line}
-                      </p>
-                    </div>
-                  </article>
+                  {/* Column 1: What you learn */}
+                  <div className="space-y-1 lg:col-span-3">
+                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
+                      {columnLabels.whatYouLearn}
+                    </span>
+                    <p className="font-sans text-[15px] leading-[1.68] text-ink/85">
+                      {step.whatYouLearn}
+                    </p>
+                  </div>
+
+                  {/* Column 2: Outcome */}
+                  <div className="space-y-1 lg:col-span-3">
+                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
+                      {columnLabels.outcome}
+                    </span>
+                    <p className="font-sans text-[15px] leading-[1.68] text-ink/85">
+                      {step.outcome}
+                    </p>
+                  </div>
+
+                  {/* Column 3: Duration placeholder */}
+                  <div className="space-y-1 md:col-span-2 lg:col-span-2 lg:text-right">
+                    <span className="block text-[11px] font-semibold tracking-[0.12em] text-emerald-mid uppercase lg:hidden">
+                      {columnLabels.duration}
+                    </span>
+                    <span
+                      className={cn(
+                        'inline-flex font-sans text-sm font-medium',
+                        isFinal ? 'text-emerald-deep' : 'text-muted-foreground',
+                      )}
+                    >
+                      {step.duration}
+                    </span>
+                  </div>
                 </li>
               )
             })}

@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 import Link from 'next/link'
-import { ArrowRightIcon } from 'lucide-react'
+import { ArrowRightIcon, ClockIcon } from 'lucide-react'
 
 import { useAcademyData } from '@/components/marketing/academy-data'
 import { Container } from '@/components/layout/container'
@@ -14,8 +14,17 @@ import { LANDING_CONTENT } from '@/lib/marketing/landing-content'
 import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { cn } from '@/lib/utils'
 
+function startCountdownLabel(startIso: string): string {
+  const start = new Date(startIso)
+  const diffDays = Math.ceil((start.getTime() - Date.now()) / 86_400_000)
+  if (Number.isNaN(diffDays)) return ''
+  if (diffDays <= 0) return 'চলমান'
+  if (diffDays === 1) return 'আগামীকাল শুরু'
+  return `${diffDays} দিন বাকি`
+}
+
 /**
- * 8. Chapter 05 — Programs: real open batches from API as clean ivory course cards.
+ * 6. Programs: course cards from live API with seat meter bar & start countdown.
  */
 export function LandingPrograms() {
   const { programs } = LANDING_CONTENT
@@ -109,7 +118,7 @@ export function LandingPrograms() {
             {programs.errorLine}
           </p>
         ) : openBatches.length === 0 ? (
-          <p className="text-base text-muted-foreground">
+          <p className="rounded-xl border border-sand bg-primary-wash px-5 py-6 text-base text-muted-foreground">
             {programs.emptyLine}
           </p>
         ) : (
@@ -119,6 +128,12 @@ export function LandingPrograms() {
               const courseTitle = course?.title ?? batch.name
               const levelLabel = course?.category?.trim() || null
               const isFull = batch.seatsRemaining <= 0
+              const filled = Math.max(0, batch.capacity - batch.seatsRemaining)
+              const pct =
+                batch.capacity > 0
+                  ? Math.min(100, Math.round((filled / batch.capacity) * 100))
+                  : 0
+              const countdown = startCountdownLabel(batch.courseStartDate)
               const enrollHref = course
                 ? `/courses/${course.slug}`
                 : `/dashboard/enroll`
@@ -133,13 +148,21 @@ export function LandingPrograms() {
                     'hover:-translate-y-1 hover:border-emerald-mid hover:shadow-sm',
                   )}
                 >
-                  <CourseCover
-                    courseId={batch.courseId}
-                    title={courseTitle}
-                    hasThumbnail={course?.hasThumbnail}
-                    updatedAt={course?.updatedAt}
-                    className="aspect-[16/10] w-full"
-                  />
+                  <div className="relative">
+                    <CourseCover
+                      courseId={batch.courseId}
+                      title={courseTitle}
+                      hasThumbnail={course?.hasThumbnail}
+                      updatedAt={course?.updatedAt}
+                      className="aspect-[16/10] w-full"
+                    />
+                    {countdown ? (
+                      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-md border border-sand bg-ivory px-2.5 py-1 font-sans text-xs font-medium text-emerald-deep">
+                        <ClockIcon className="size-3.5 text-emerald-mid" />
+                        {countdown}
+                      </span>
+                    ) : null}
+                  </div>
 
                   <div className="flex flex-1 flex-col gap-5 p-6">
                     <div className="space-y-1.5">
@@ -152,32 +175,40 @@ export function LandingPrograms() {
                         {courseTitle}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        {batch.name}
+                        {batch.name} · {programs.startsLabel}{' '}
+                        <span className="font-sans tabular-nums">
+                          {formatDate(batch.courseStartDate)}
+                        </span>
                       </p>
                     </div>
 
-                    <dl className="grid grid-cols-2 gap-4 border-t border-sand pt-4 text-sm">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">
-                          {programs.startsLabel}
-                        </dt>
-                        <dd className="mt-0.5 font-sans font-medium tabular-nums text-foreground">
-                          {formatDate(batch.courseStartDate)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">আসন</dt>
-                        <dd
+                    {/* Visual seat meter bar */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">আসন অবস্থা</span>
+                        <span
                           className={cn(
-                            'mt-0.5 font-sans font-medium tabular-nums',
-                            isFull ? 'text-status-overdue' : 'text-foreground',
+                            'font-sans font-medium tabular-nums',
+                            isFull ? 'text-status-overdue' : 'text-emerald-deep',
                           )}
                         >
                           {isFull
                             ? programs.fullLabel
-                            : `${batch.seatsRemaining}${programs.seatsLeftSuffix}`}
-                        </dd>
+                            : `${batch.seatsRemaining}/${batch.capacity} ${programs.seatsLeftSuffix}`}
+                        </span>
                       </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-sand">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-[width] duration-500',
+                            isFull ? 'bg-status-overdue' : 'bg-emerald-mid',
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-4 border-t border-sand pt-4 text-sm">
                       <div>
                         <dt className="text-xs text-muted-foreground">
                           {programs.entryLabel}

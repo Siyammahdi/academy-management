@@ -15,17 +15,24 @@ export interface LandingLevelSlot {
   level: string
   title: string
   line: string
+  tag: string
 }
 
 export interface LandingDaySlot {
   day: string
+  fullDay: string
   channel: 'Zoom' | 'Telegram' | 'Practice' | 'Rest'
   label: string
+  title: string
+  time: string
+  detail: string
+  intensity: number // 1–3 visual bar
 }
 
 export interface LandingStepSlot {
   index: string
   title: string
+  line: string
 }
 
 export interface LandingFaqSlot {
@@ -40,7 +47,6 @@ export const LANDING_CONTENT = {
   },
 
   nav: {
-    /** Strictly 3 links max + 1 CTA. */
     links: [
       { href: '/#programs', label: 'কোর্সসমূহ' },
       { href: '/#path', label: 'পাঠ্যক্রম' },
@@ -56,9 +62,16 @@ export const LANDING_CONTENT = {
     subline: 'Zoom-এ লাইভ ক্লাস, Telegram-এ নিয়মিত অনুশীলন।',
     primaryCta: { label: 'খোলা ব্যাচ দেখুন', href: '#programs' },
     secondaryCta: { label: 'লগইন', href: '/login' },
+    scrollCue: 'নিচে স্ক্রল করুন',
     image: {
       src: '/marketing/academy-primary.jpg',
       alt: 'প্রাচীন আরবি পাণ্ডুলিপি',
+    },
+    floatingCard: {
+      liveLabel: 'চলমান ভর্তি',
+      emptyTitle: 'পরবর্তী ব্যাচ শীঘ্রই',
+      emptyLine: 'খোলা ব্যাচ দেখতে নিচে স্ক্রল করুন।',
+      seatsSuffix: 'টি আসন বাকি',
     },
   },
 
@@ -73,44 +86,51 @@ export const LANDING_CONTENT = {
     chapter: '০১',
     eyebrow: 'পদ্ধতি',
     heading: 'রেকর্ডেড নয়, লাইভ ব্যাচ',
-    line: 'ভিডিও জমে থাকে; লাইভ ক্লাস এগিয়ে নেয়।',
-    image: {
-      src: '/marketing/program-arabic.jpg',
-      alt: 'আরবি ক্যালিগ্রাফি রিলিফ',
-    },
+    line: 'মাঝের স্লাইডার সরিয়ে পার্থক্য দেখুন।',
     problem: {
-      label: 'সমস্যা',
-      title: 'রেকর্ডেড কোর্স',
-      points: ['নির্ধারিত সময় নেই', 'সরাসরি সংশোধন নেই', 'ধারাবাহিকতা থাকে না'],
+      label: 'রেকর্ডেড কোর্স',
+      title: 'ভিডিও জমে থাকে',
+      items: [
+        { label: 'অসমাপ্ত ভিডিও', status: 'জমে আছে' },
+        { label: 'সরাসরি সংশোধন', status: 'নেই' },
+        { label: 'সাপ্তাহিক ছন্দ', status: 'নেই' },
+      ],
     },
     solution: {
-      label: 'সমাধান',
-      title: 'লাইভ ছোট ব্যাচ',
-      points: ['নির্ধারিত Zoom ক্লাস', 'শিক্ষকের তত্ত্বাবধান', 'Telegram অনুশীলন'],
+      label: 'লাইভ ছোট ব্যাচ',
+      title: 'শিক্ষকের সাথে অগ্রগতি',
+      items: [
+        { label: 'নির্ধারিত Zoom ক্লাস', status: 'সপ্তাহে ৩ দিন' },
+        { label: 'Telegram অনুশীলন', status: 'নিয়মিত' },
+        { label: 'সরাসরি তত্ত্বাবধান', status: 'প্রতি ব্যাচে' },
+      ],
     },
   },
 
   learningPath: {
     chapter: '০২',
     eyebrow: 'পাঠ্যক্রম',
-    heading: 'তিন ধাপের পথ',
-    line: 'শুরু থেকে সাবলীল পাঠ পর্যন্ত।',
+    heading: 'তিন ধাপের যাত্রা',
+    line: 'শুরু থেকে সাবলীল আরবি পাঠ।',
     levels: [
       {
         index: '০১',
         level: 'বেসিক',
+        tag: 'ধাপ ১',
         title: 'ভিত্তি পর্যায়',
-        line: 'হরফ, পড়া ও মৌলিক শব্দভান্ডার।',
+        line: 'হরফ, শুদ্ধ পড়া ও মৌলিক শব্দ।',
       },
       {
         index: '০২',
         level: 'ইন্টারমিডিয়েট',
+        tag: 'ধাপ ২',
         title: 'মাঝারি পর্যায়',
         line: 'ব্যাকরণ ও বুঝে পড়ার চর্চা।',
       },
       {
         index: '০৩',
         level: 'অ্যাডভান্সড',
+        tag: 'ধাপ ৩',
         title: 'উচ্চতর পর্যায়',
         line: 'মূল আরবি পাঠ ও বিশ্লেষণ।',
       },
@@ -120,34 +140,99 @@ export const LANDING_CONTENT = {
   weekRoutine: {
     chapter: '০৩',
     eyebrow: 'সাপ্তাহিক রুটিন',
-    heading: 'সপ্তাহের ছন্দ',
-    line: 'ক্লাস ও অনুশীলনের সহজ বিভাজন।',
+    heading: 'এক সপ্তাহের ছবি',
+    line: 'যেকোনো দিন বেছে নিয়ে রুটিন দেখুন।',
     image: {
       src: '/marketing/journey.jpg',
       alt: 'মসজিদে নববি সবুজ গম্বুজ',
     },
     days: [
-      { day: 'রবি', channel: 'Zoom', label: 'লাইভ ক্লাস' },
-      { day: 'সোম', channel: 'Telegram', label: 'অনুশীলন' },
-      { day: 'মঙ্গল', channel: 'Zoom', label: 'লাইভ ক্লাস' },
-      { day: 'বুধ', channel: 'Telegram', label: 'প্রশ্নোত্তর' },
-      { day: 'বৃহঃ', channel: 'Zoom', label: 'লাইভ ক্লাস' },
-      { day: 'শুক্র', channel: 'Rest', label: 'বিরতি' },
-      { day: 'শনি', channel: 'Practice', label: 'পুনরাবৃত্তি' },
+      {
+        day: 'রবি',
+        fullDay: 'রবিবার',
+        channel: 'Zoom',
+        label: 'লাইভ ক্লাস',
+        title: 'মূল পাঠ ও অনুশীলন',
+        time: 'সময় (BST স্লট)',
+        detail: 'শিক্ষকের সাথে সরাসরি পাঠ ও প্রশ্নোত্তর।',
+        intensity: 3,
+      },
+      {
+        day: 'সোম',
+        fullDay: 'সোমবার',
+        channel: 'Telegram',
+        label: 'অনুশীলন',
+        title: 'গ্রুপ প্র্যাকটিস',
+        time: 'যেকোনো সময়',
+        detail: 'ছোট কাজ ও ভয়েস/টেক্সট অনুশীলন।',
+        intensity: 2,
+      },
+      {
+        day: 'মঙ্গল',
+        fullDay: 'মঙ্গলবার',
+        channel: 'Zoom',
+        label: 'লাইভ ক্লাস',
+        title: 'নতুন অধ্যায় ও সংশোধন',
+        time: 'সময় (BST স্লট)',
+        detail: 'আগের পাঠ ঝালাই ও পরবর্তী অংশ শুরু।',
+        intensity: 3,
+      },
+      {
+        day: 'বুধ',
+        fullDay: 'বুধবার',
+        channel: 'Telegram',
+        label: 'প্রশ্নোত্তর',
+        title: 'ফিডব্যাক ও সহায়তা',
+        time: 'যেকোনো সময়',
+        detail: 'কঠিন অংশ নিয়ে দ্রুত সমাধান।',
+        intensity: 2,
+      },
+      {
+        day: 'বৃহঃ',
+        fullDay: 'বৃহস্পতিবার',
+        channel: 'Zoom',
+        label: 'লাইভ ক্লাস',
+        title: 'সাপ্তাহিক মূল্যায়ন পাঠ',
+        time: 'সময় (BST স্লট)',
+        detail: 'সপ্তাহের পাঠ একসাথে অনুশীলন।',
+        intensity: 3,
+      },
+      {
+        day: 'শুক্র',
+        fullDay: 'শুক্রবার',
+        channel: 'Rest',
+        label: 'বিরতি',
+        title: 'বিশ্রাম ও নীরব পড়া',
+        time: 'নিজের গতিতে',
+        detail: 'নির্ধারিত ক্লাস নেই — হালকা রিভিশন।',
+        intensity: 1,
+      },
+      {
+        day: 'শনি',
+        fullDay: 'শনিবার',
+        channel: 'Practice',
+        label: 'পুনরাবৃত্তি',
+        title: 'পরবর্তী সপ্তাহের প্রস্তুতি',
+        time: '৩০ মিনিট',
+        detail: 'নোট দেখে রবিবারের ক্লাসের প্রস্তুতি।',
+        intensity: 2,
+      },
     ] as LandingDaySlot[],
   },
 
   teacher: {
     chapter: '০৪',
     eyebrow: 'শিক্ষক',
-    heading: 'আপনার শিক্ষক',
+    heading: 'যাঁর কাছে শিখবেন',
     line: 'প্রতিটি ব্যাচে সরাসরি তত্ত্বাবধান।',
     photoSrc: null as string | null,
     photoAlt: 'শিক্ষকের ছবির স্থান',
     photoPlaceholder: 'শিক্ষকের ছবি',
+    quote: '“সঠিক উচ্চারণ ও নিয়মিত চর্চাই আরবি শেখার সবচেয়ে সহজ পথ।”',
     name: 'শিক্ষকের নাম (স্লট)',
-    role: 'পদবি ও পরিচয় (স্লট)',
-    bio: 'সংক্ষিপ্ত পরিচিতি — চূড়ান্ত তথ্য এখানে বসবে।',
+    role: 'প্রধান শিক্ষক · পদবি স্লট',
+    bio: 'সংক্ষিপ্ত পরিচয় — চূড়ান্ত তথ্য এখানে যুক্ত হবে।',
+    credentials: ['পরিচয় স্লট ১', 'পরিচয় স্লট ২', 'পরিচয় স্লট ৩'],
   },
 
   programs: {
@@ -160,7 +245,7 @@ export const LANDING_CONTENT = {
     errorLine: 'তথ্য লোড করা যায়নি।',
     enrollLabel: 'ভর্তি হোন',
     fullLabel: 'আসন পূর্ণ',
-    seatsLeftSuffix: 'টি আসন',
+    seatsLeftSuffix: 'টি আসন বাকি',
     entryLabel: 'ভর্তি ফি',
     monthlyLabel: 'মাসিক ফি',
     startsLabel: 'শুরু',
@@ -171,9 +256,9 @@ export const LANDING_CONTENT = {
     heading: 'তিনটি সহজ ধাপ',
     line: 'নিবন্ধন থেকে ক্লাসে যোগদান।',
     steps: [
-      { index: '০১', title: 'ব্যাচ বেছে নিন' },
-      { index: '০২', title: 'SSLCommerz বা ম্যানুয়াল পেমেন্ট' },
-      { index: '০৩', title: 'Zoom ও Telegram-এ যুক্ত হোন' },
+      { index: '০১', title: 'ব্যাচ বেছে নিন', line: 'আসন ও তারিখ দেখে নির্বাচন।' },
+      { index: '০২', title: 'ফি পরিশোধ', line: 'SSLCommerz বা ম্যানুয়াল।' },
+      { index: '০৩', title: 'ক্লাসে যোগদান', line: 'Zoom ও Telegram অ্যাক্সেস।' },
     ] as LandingStepSlot[],
   },
 
@@ -188,11 +273,11 @@ export const LANDING_CONTENT = {
       },
       {
         question: 'ফি কীভাবে পরিশোধ করব?',
-        answer: 'SSLCommerz-এর মাধ্যমে অনলাইনে অথবা ম্যানুয়াল পেমেন্টে পরিশোধ করা যায়।',
+        answer: 'SSLCommerz অনলাইনে অথবা ম্যানুয়াল পেমেন্টে পরিশোধ করা যায়।',
       },
       {
         question: 'অভিভাবক কি লগইন ছাড়া ফি দিতে পারবেন?',
-        answer: 'হ্যাঁ, “ফি পরিশোধ” পেজ থেকে স্টুডেন্ট আইডি, ফোন বা ইমেইল দিয়ে দেওয়া যায়।',
+        answer: 'হ্যাঁ, “ফি পরিশোধ” পেজে স্টুডেন্ট আইডি, ফোন বা ইমেইল দিয়ে দেওয়া যায়।',
       },
       {
         question: 'কোন লেভেল থেকে শুরু করব?',

@@ -55,12 +55,9 @@ export function studentNavSections({
       items: [{ href: '/dashboard', label: 'Dashboard' }],
     },
     {
-      label: 'Learning',
+      label: 'Enrollments',
       items: [
         { href: '/dashboard/courses', label: 'Your Courses' },
-        { href: '/dashboard/classroom', label: 'Class Links' },
-        { href: '/dashboard/homework', label: 'Your Homework' },
-        { href: '/dashboard/recordings', label: 'Recordings' },
       ],
     },
     {
@@ -112,9 +109,9 @@ export function studentMobileTabs({
 
   return [
     { href: '/dashboard', label: 'Home', shortLabel: 'Home' },
-    { href: '/dashboard/classroom', label: 'Class', shortLabel: 'Class' },
-    { href: '/dashboard/dues', label: 'Dues', shortLabel: 'Dues' },
     { href: '/dashboard/courses', label: 'Courses', shortLabel: 'Courses' },
+    { href: '/dashboard/dues', label: 'Dues', shortLabel: 'Dues' },
+    { href: '/dashboard/profile', label: 'Profile', shortLabel: 'Profile' },
   ]
 }
 

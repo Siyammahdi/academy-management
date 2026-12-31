@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { RefreshCwIcon, SearchIcon } from 'lucide-react'
 
 import { BatchCard } from '@/components/batches/batch-card'
+import { deriveBatchStatus } from '@/lib/batch-status'
 import { TeacherPageHeader } from '@/components/teacher/teacher-page-header'
 import { Button } from '@/components/ui/button'
 import { FilterDropdown } from '@/components/ui/filter-dropdown'
@@ -41,9 +42,16 @@ export default function TeacherBatchesPage() {
 
   useEffect(() => {
     let cancelled = false
-    reload().catch(() => {
-      if (!cancelled) setError('Your batches could not be loaded. Try again.')
-    })
+    Promise.all([getTaughtBatches(), listCourses(1, 100)])
+      .then(([batchList, courses]) => {
+        if (cancelled) return
+        setBatches(batchList)
+        setCourseById(new Map(courses.data.map((c) => [c.id, c])))
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Your batches could not be loaded. Try again.')
+      })
     return () => {
       cancelled = true
     }
@@ -68,7 +76,7 @@ export default function TeacherBatchesPage() {
       <TeacherPageHeader
         eyebrow="Teaching"
         title="Your Batches"
-        description="Batches you are assigned to. Open a workspace for roster and classroom tools. You cannot create or delete batches — that stays with admin."
+        description="Batches you are assigned to. Open a batch to view its roster and verify manual payments."
         actions={
           <Button
             variant="outline"
@@ -156,7 +164,7 @@ export default function TeacherBatchesPage() {
                 key={batch.id}
                 courseId={batch.courseId}
                 name={batch.name}
-                status={batch.status}
+                status={deriveBatchStatus(batch)}
                 capacity={batch.capacity}
                 courseStartDate={batch.courseStartDate}
                 seatsRemaining={batch.seatsRemaining}
@@ -166,15 +174,11 @@ export default function TeacherBatchesPage() {
                   updatedAt: course?.updatedAt,
                 }}
                 workspaceHref={`/teacher/batches/${batch.id}`}
-                facts={[batch.classLink ? 'Class link set' : 'No class link']}
+                facts={[]}
                 secondaryActions={[
                   {
                     label: 'Roster',
                     href: `/teacher/batches/${batch.id}/roster`,
-                  },
-                  {
-                    label: 'Classroom',
-                    href: `/teacher/batches/${batch.id}/classroom`,
                   },
                 ]}
               />

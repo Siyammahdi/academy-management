@@ -18,12 +18,10 @@ import {
   imageReveal,
   ruleDraw,
   scrubScale,
-  scrubY,
   wordRise,
 } from '@/lib/gsap/motion'
 import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { useMagnetic } from '@/lib/gsap/use-magnetic'
-import { usePrefersReducedMotion } from '@/lib/gsap/use-prefers-reduced-motion'
 import { MEDIA } from '@/lib/marketing/media'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +33,6 @@ export function LandingEnrollment() {
   const t = useMarketingCopy()
   const journey = t.journey
   const rootRef = useRef<HTMLElement>(null)
-  const reduced = usePrefersReducedMotion()
   const ctaRef = useMagnetic<HTMLAnchorElement>(0.28)
 
   useGsapContext(rootRef, (gsap) => {
@@ -57,45 +54,10 @@ export function LandingEnrollment() {
       const index = step.querySelector('[data-journey-index]')
       const copy = step.querySelectorAll('[data-journey-copy]')
 
-      const tl = gsap.timeline({
-        scrollTrigger: { trigger: step, start: 'top 82%', once: true },
-      })
-
       if (rule) {
-        tl.fromTo(
-          rule,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.85,
-            ease: EASE.expoInOut,
-            transformOrigin: 'left center',
-          },
-        )
+        gsap.set(rule, { scaleX: 1 })
       }
-
-      tl.fromTo(
-        [index, ...copy],
-        { opacity: 0, y: 28, filter: 'blur(8px)' },
-        {
-          opacity: 1,
-          y: 0,
-          filter: 'blur(0px)',
-          duration: 0.9,
-          stagger: 0.07,
-          ease: EASE.expo,
-        },
-        rule ? '-=0.5' : 0,
-      )
-
-      if (index) {
-        scrubY(gsap, index, {
-          from: 18,
-          to: -10,
-          trigger: step,
-        })
-      }
-
+      gsap.set([index, ...copy].filter(Boolean), { clearProps: 'opacity,filter' })
       gsap.to(step, {
         scrollTrigger: {
           trigger: step,
@@ -120,7 +82,6 @@ export function LandingEnrollment() {
 
     const close = root.querySelector('[data-journey-close]')
     if (close) {
-      blurRise(gsap, close, { y: 32, blur: 10, start: 'top 88%' })
       const closeRule = close.querySelector('[data-journey-close-rule]')
       if (closeRule) {
         ruleDraw(gsap, closeRule, { trigger: close, start: 'top 85%' })
@@ -138,7 +99,7 @@ export function LandingEnrollment() {
       <LandingAtmosphere tone="wash" density="sparse" />
 
       <Container width="marketing" className="relative z-10">
-        {/* Opening */}
+        {/* 1 — Opening */}
         <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <Eyebrow>{journey.eyebrow}</Eyebrow>
@@ -150,15 +111,12 @@ export function LandingEnrollment() {
               {journey.heading}
             </h2>
           </div>
-          <p
-            data-journey-lead
-            className={cn(
-              'max-w-sm text-base leading-relaxed text-muted-foreground sm:text-lg lg:col-span-4 lg:col-start-9 lg:justify-self-end',
-              !reduced && 'opacity-0',
-            )}
-          >
-            {journey.lead}
-          </p>
+            <p
+              data-journey-lead
+              className="max-w-sm text-base leading-relaxed text-muted-foreground sm:text-lg lg:col-span-4 lg:col-start-9 lg:justify-self-end"
+            >
+              {journey.lead}
+            </p>
         </div>
 
         <LivePulse />
@@ -173,22 +131,20 @@ export function LandingEnrollment() {
               className={cn(
                 'group/step relative grid gap-6 border-t border-border py-10 transition-[opacity,transform] duration-500 sm:grid-cols-12 sm:gap-10 sm:py-14',
                 'group-data-[active=true]/step:translate-x-0',
-                !reduced && i > 0 && 'opacity-45',
               )}
             >
               <div
                 data-journey-rule
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-primary"
+                className="absolute inset-x-0 top-0 h-px origin-left bg-primary/40"
               />
 
               <div className="sm:col-span-3">
                 <p
                   data-journey-index
                   className={cn(
-                    'font-heading text-5xl font-semibold tracking-tight text-primary/25 tabular-nums transition-colors duration-500 sm:text-6xl lg:text-7xl',
+                    'font-heading text-5xl font-semibold tracking-tight text-primary/40 tabular-nums transition-colors duration-500 sm:text-6xl lg:text-7xl',
                     'group-data-[active=true]/step:text-primary',
-                    !reduced && 'opacity-0',
                   )}
                 >
                   {step.index}
@@ -198,19 +154,13 @@ export function LandingEnrollment() {
               <div className="flex flex-col justify-center sm:col-span-8 sm:col-start-5">
                 <h3
                   data-journey-copy
-                  className={cn(
-                    'font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl',
-                    !reduced && 'opacity-0',
-                  )}
+                  className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
                 >
                   {step.title}
                 </h3>
                 <p
                   data-journey-copy
-                  className={cn(
-                    'mt-3 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg',
-                    !reduced && 'opacity-0',
-                  )}
+                  className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg"
                 >
                   {step.body}
                 </p>
@@ -222,10 +172,7 @@ export function LandingEnrollment() {
         {/* Close — visual + actions */}
         <div
           data-journey-close
-          className={cn(
-            'mt-8 grid overflow-hidden rounded-xl bg-primary-wash lg:grid-cols-12',
-            !reduced && 'opacity-0',
-          )}
+          className="mt-8 grid overflow-hidden rounded-xl bg-primary-wash lg:grid-cols-12"
         >
           <div
             data-journey-visual
@@ -250,7 +197,7 @@ export function LandingEnrollment() {
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button
                 size="lg"
                 className="min-h-12 gap-2 px-6"
@@ -329,7 +276,8 @@ function LivePulse() {
     [status, programCount, openCount, seatCount],
   )
 
-  if (status !== 'ready' || programCount === 0) return null
+  // Hide stats when there is no real open data so we never show 0/0/0.
+  if (status !== 'ready' || programCount === 0 || openCount === 0) return null
 
   const figures: Array<{ label: string; value: string; count?: number }> = [
     {
@@ -347,10 +295,9 @@ function LivePulse() {
       value: String(seatCount),
       count: seatCount,
     },
-    {
-      label: dueWindow ? t.glance.dueWindow : t.glance.nextWindow,
-      value: dueWindow ?? '—',
-    },
+    ...(dueWindow
+      ? [{ label: t.glance.dueWindow, value: dueWindow }]
+      : []),
   ]
 
   return (

@@ -22,7 +22,7 @@ export const en: MarketingCopy = {
   },
   footer: {
     blurb:
-      'Arabic and Qur’an taught live to small batches. Enrollment, fees, homework and recordings kept in one clear place for students and the families who pay for them.',
+      'Arabic and Qur’an taught live on Zoom and Telegram. Enrollment, fees, and student records kept in one clear place for students and families.',
     academyColumn: 'Academy',
     studentsColumn: 'Students & families',
     legalColumn: 'Policies',
@@ -54,7 +54,7 @@ export const en: MarketingCopy = {
   hero: {
     eyebrow: 'Arabic & Qur’an study',
     headline: 'An academy where your teacher knows you.',
-    lead: 'Live classes in limited batches on Zoom and Telegram. Enrollment, fees, homework and recordings stay clear — for the student, and for whoever pays their fees.',
+    lead: 'Live classes on Zoom and Telegram. Manage your enrollment, payments, and student records in one clear portal.',
     ctaPrograms: 'See the programs',
     ctaRegister: 'Create an account',
     facts: [
@@ -117,8 +117,8 @@ export const en: MarketingCopy = {
   },
   programs: {
     eyebrow: 'Programs',
-    heading: 'Two programs. Taught properly, not broadly.',
-    lead: 'We would rather run a short list well than a catalogue badly. Each program opens as a batch with its own seats, its own start date, and fees that stay fixed for everyone in it.',
+    heading: 'Programs open by batch.',
+    lead: 'Each program opens as a batch with its own seats, start date, and fixed fees.',
     alsoRunning: 'Also running',
     openSuffix: ' · open',
     perMonth: '/ month',
@@ -307,37 +307,22 @@ export const en: MarketingCopy = {
       {
         question: 'Where do the classes actually happen?',
         answer:
-          'Live on Zoom, with your batch group on Telegram. This site is not where teaching happens — it is where your enrollment, fees, homework, class link and recordings live.',
+          'Live on Zoom, with your batch group on Telegram. This website handles enrollment, fees, and student records.',
       },
       {
-        question: 'What happens when a batch is full?',
+        question: 'Can I join after enrollment closes?',
         answer:
-          'Enrollment closes for that batch and the seat count stops at capacity. We open the next batch rather than keeping a waitlist, so nobody sits in an unclear queue.',
+          'Self-enrollment closes when the window ends or seats fill. Contact admissions if you need to ask about late entry.',
       },
       {
-        question: 'When are fees due each month?',
+        question: 'Can someone else pay my fees without an account?',
         answer:
-          'Between the 1st and the 5th, in Dhaka time, for each enrollment separately. The due dates follow the calendar: settling a late month never shifts the months that come after it.',
+          'Yes. Use guest payment with your email, phone, or Student ID. Only your name and outstanding dues are shown.',
       },
       {
-        question: 'Can I still join after enrollment closes?',
+        question: 'How do I pay manually instead of online?',
         answer:
-          'Not on your own. An admin can add a late joiner after the window closes — contact admissions and ask; it is a decision, not an automatic option.',
-      },
-      {
-        question: 'Someone else pays my fees. Do they need an account?',
-        answer:
-          'No. They can use guest payment with your email, phone or Student ID. They will see your name and the specific dues outstanding, choose which one to pay, and nothing else about your profile is shown.',
-      },
-      {
-        question: 'What if I miss a payment?',
-        answer:
-          'You keep your seat. A re-enrollment fee is added to your balance once for the lapse, and it clears once every month on that enrollment is paid. If a payment or request of yours is still pending, no fee is added while it waits.',
-      },
-      {
-        question: 'How do I pay by hand rather than online?',
-        answer:
-          'Submit the transaction reference and a photo of the receipt from your dashboard. It sits as pending until your batch teacher verifies it, and your dashboard shows exactly which state it is in.',
+          'Submit your payment method, amount, transaction reference, and receipt link. It remains pending until verified by your teacher or an admin.',
       },
     ],
   },
@@ -369,7 +354,7 @@ export const en: MarketingCopy = {
         index: '01',
         heading: 'What we teach',
         body: [
-          'Two programs: Arabic language, and Qur’an recitation and memorization. Both are taught as ongoing study rather than short courses, in parts — Basic, Intermediate, Advanced — of roughly eight months each.',
+          'Structured Arabic and Qur’an programs taught live as ongoing study across batches. Each program may include descriptive curriculum parts.',
           'A part describes where a student is in the curriculum. It does not gate progress and it never changes what a student owes.',
         ],
         image: MEDIA.programArabic,
@@ -397,7 +382,7 @@ export const en: MarketingCopy = {
         heading: 'A registered academy',
         body: [
           'An Nahda Academy operates as a registered educational service in Bangladesh. The trade licence number and ID below are published here and in the site footer so families can verify who they are paying.',
-          'Live classes run on Zoom and Telegram. Enrollment, fees, homework, and recordings live in this portal — the same records we use to run the academy.',
+          'Live classes run on Zoom and Telegram. Enrollment, fees, and student records live in this portal.',
         ],
         image: MEDIA.mosqueCourtyard,
         facts: [

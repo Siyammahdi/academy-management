@@ -7,16 +7,11 @@ import {
 } from 'class-validator';
 import { GATEWAY_PROVIDERS } from '../../gateway/payment-gateway';
 
-/**
- * Public confirm after gateway return.
- * - SSLCommerz: requires valId (Order Validation API).
- * - PayStation: confirms via transaction-status using transactionReference (invoice);
- *   trxId is an optional hint for the v2 lookup.
- */
+/** Public confirm after SSLCommerz return (validates via Order Validation API). */
 export class ConfirmGatewayPaymentDto {
   @IsOptional()
   @IsIn([...GATEWAY_PROVIDERS])
-  provider?: 'paystation' | 'sslcommerz';
+  provider?: 'sslcommerz';
 
   @IsString()
   @IsNotEmpty()

@@ -1,22 +1,22 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import {
+  CheckCircle2Icon,
+  MailIcon,
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   ShieldIcon,
-  UsersIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CreateUserModal } from '@/components/admin/create-user-modal'
 import { StatusBadge } from '@/components/money/status-badge'
 import { FilterDropdown } from '@/components/ui/filter-dropdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Modal } from '@/components/ui/modal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { getMe, type AuthUser } from '@/lib/auth'
@@ -24,19 +24,20 @@ import { apiErrorMessage } from '@/lib/error-message'
 import { formatDate } from '@/lib/format'
 import {
   assignUserRole,
-  createUser,
-  listUsers,
+  listUsersPaginated,
   removeUserRole,
+  resendUserAccess,
+  verifyUserEmail,
   type RoleName,
   type UserSummary,
 } from '@/lib/api-client'
-import { cn } from '@/lib/utils'
 
 const ALL_ROLES: RoleName[] = ['admin', 'teacher', 'student']
+const PAGE_SIZE = 20
 
 const ROLE_LABELS: Record<RoleName, string> = {
-  admin: 'Super Admin',
-  teacher: 'Course Teacher',
+  admin: 'Admin',
+  teacher: 'Teacher',
   student: 'Student',
 }
 
@@ -61,9 +62,6 @@ function roleErrorMessage(err: unknown, fallback: string): string {
     if (err.body.error === 'CANNOT_STRIP_OWN_ADMIN') {
       return 'You cannot remove your own admin role.'
     }
-    if (err.body.error === 'EMAIL_ALREADY_REGISTERED') {
-      return 'That email is already registered.'
-    }
     if (err.body.error === 'CONFLICT') {
       return 'That role is already assigned.'
     }
@@ -75,50 +73,40 @@ function roleErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-interface CreateFormState {
-  email: string
-  password: string
-  roles: RoleName[]
-  fullName: string
-  phone: string
-}
-
-function emptyCreateForm(): CreateFormState {
-  return {
-    email: '',
-    password: '',
-    roles: ['teacher'],
-    fullName: '',
-    phone: '',
-  }
-}
-
 export default function AdminRolesPage() {
   const [me, setMe] = useState<AuthUser | null>(null)
   const [users, setUsers] = useState<UserSummary[] | null>(null)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
   const [busyKey, setBusyKey] = useState<string | null>(null)
-
   const [createOpen, setCreateOpen] = useState(false)
-  const [createForm, setCreateForm] = useState<CreateFormState>(emptyCreateForm)
-  const [createError, setCreateError] = useState<string | null>(null)
-  const [createBusy, setCreateBusy] = useState(false)
 
   async function load(
+    nextPage = page,
     nextQuery = appliedQuery,
     nextRole = roleFilter,
   ): Promise<void> {
     try {
       const roleParam = nextRole === 'all' ? undefined : nextRole
-      const [meResult, list] = await Promise.all([
-        getMe(),
-        listUsers(roleParam, nextQuery || undefined),
+      const [meResult, result] = await Promise.all([
+        me ? Promise.resolve(me) : getMe(),
+        listUsersPaginated({
+          role: roleParam,
+          q: nextQuery || undefined,
+          page: nextPage,
+          limit: PAGE_SIZE,
+        }),
       ])
       setMe(meResult)
-      setUsers(list)
+      setUsers(result.data)
+      setPage(result.meta.page)
+      setTotal(result.meta.total)
+      setTotalPages(Math.max(1, result.meta.totalPages))
       setError(null)
     } catch {
       setError('Users could not be loaded. Try again.')
@@ -127,11 +115,17 @@ export default function AdminRolesPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getMe(), listUsers()])
-      .then(([meResult, list]) => {
+    Promise.all([
+      getMe(),
+      listUsersPaginated({ page: 1, limit: PAGE_SIZE }),
+    ])
+      .then(([meResult, result]) => {
         if (cancelled) return
         setMe(meResult)
-        setUsers(list)
+        setUsers(result.data)
+        setPage(result.meta.page)
+        setTotal(result.meta.total)
+        setTotalPages(Math.max(1, result.meta.totalPages))
         setError(null)
       })
       .catch(() => {
@@ -142,89 +136,10 @@ export default function AdminRolesPage() {
     }
   }, [])
 
-  const filteredLocal = useMemo(() => {
-    if (!users) return []
-    const q = query.trim().toLowerCase()
-    if (!q || q === appliedQuery.toLowerCase()) return users
-    return users.filter((u) => u.email.toLowerCase().includes(q))
-  }, [users, query, appliedQuery])
-
-  const counts = useMemo(() => {
-    const rows = users ?? []
-    return {
-      total: rows.length,
-      admin: rows.filter((u) => u.roles.includes('admin')).length,
-      teacher: rows.filter((u) => u.roles.includes('teacher')).length,
-      student: rows.filter((u) => u.roles.includes('student')).length,
-    }
-  }, [users])
-
   function applySearch(): void {
     const next = query.trim()
     setAppliedQuery(next)
-    void load(next, roleFilter)
-  }
-
-  function toggleCreateRole(role: RoleName): void {
-    setCreateForm((prev) => {
-      const has = prev.roles.includes(role)
-      const roles = has
-        ? prev.roles.filter((r) => r !== role)
-        : [...prev.roles, role]
-      return { ...prev, roles }
-    })
-  }
-
-  async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
-    setCreateError(null)
-
-    if (createForm.roles.length === 0) {
-      setCreateError('Select at least one role.')
-      return
-    }
-    if (createForm.password.length < 8) {
-      setCreateError('Password must be at least 8 characters.')
-      return
-    }
-    if (
-      createForm.roles.includes('student') &&
-      (!createForm.fullName.trim() || !createForm.phone.trim())
-    ) {
-      setCreateError('Name and phone are required for a student account.')
-      return
-    }
-
-    setCreateBusy(true)
-    try {
-      const created = await createUser({
-        email: createForm.email.trim(),
-        password: createForm.password,
-        roles: createForm.roles,
-        fullName: createForm.roles.includes('student')
-          ? createForm.fullName.trim()
-          : undefined,
-        phone: createForm.roles.includes('student')
-          ? createForm.phone.trim()
-          : undefined,
-      })
-      setUsers((prev) => {
-        if (!prev) return [created]
-        const without = prev.filter((u) => u.id !== created.id)
-        return [...without, created].sort((a, b) =>
-          a.email.localeCompare(b.email),
-        )
-      })
-      setCreateOpen(false)
-      setCreateForm(emptyCreateForm())
-      toast.success(`Created ${created.email}`)
-    } catch (err) {
-      setCreateError(
-        roleErrorMessage(err, 'This user could not be created. Try again.'),
-      )
-    } finally {
-      setCreateBusy(false)
-    }
+    void load(1, next, roleFilter)
   }
 
   async function toggleRole(
@@ -262,19 +177,50 @@ export default function AdminRolesPage() {
     }
   }
 
+  async function handleVerifyEmail(user: UserSummary): Promise<void> {
+    const key = `${user.id}:verify`
+    setBusyKey(key)
+    try {
+      const updated = await verifyUserEmail(user.id)
+      setUsers((prev) =>
+        prev
+          ? prev.map((row) => (row.id === updated.id ? updated : row))
+          : prev,
+      )
+      toast.success(`Marked ${user.email} as email-verified`)
+    } catch (err) {
+      toast.error(roleErrorMessage(err, 'Could not verify email.'))
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  async function handleResendAccess(user: UserSummary): Promise<void> {
+    const key = `${user.id}:resend`
+    setBusyKey(key)
+    try {
+      const res = await resendUserAccess(user.id)
+      toast.success(res.message)
+    } catch (err) {
+      toast.error(roleErrorMessage(err, 'Could not send access email.'))
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <AdminPageHeader
         eyebrow="Workspace"
-        title="Roles"
-        description="Create accounts and grant or revoke admin, teacher, and student. A user may hold several roles at once. Changes are audited."
+        title="Accounts & Roles"
+        description="Create accounts, manage roles, verify emails manually, and resend access emails."
         actions={
-          <>
+          <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="min-h-11"
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
               onClick={() => {
-                void load()
+                void load(page, appliedQuery, roleFilter)
               }}
             >
               <RefreshCwIcon />
@@ -282,48 +228,14 @@ export default function AdminRolesPage() {
             </Button>
             <Button
               className="min-h-11"
-              onClick={() => {
-                setCreateError(null)
-                setCreateForm(emptyCreateForm())
-                setCreateOpen(true)
-              }}
+              onClick={() => setCreateOpen(true)}
             >
               <PlusIcon />
-              New user
+              New account
             </Button>
-          </>
+          </div>
         }
       />
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-xl bg-primary p-4 text-primary-foreground">
-          <div className="flex items-center gap-2">
-            <UsersIcon className="size-4 opacity-80" />
-            <p className="text-xs text-primary-foreground/75">Users</p>
-          </div>
-          <p className="mt-2 font-heading text-3xl font-semibold tabular-nums">
-            {users ? counts.total : '—'}
-          </p>
-        </div>
-        <div className="rounded-xl bg-status-paid-bg p-4">
-          <p className="text-xs text-status-paid">Admins</p>
-          <p className="mt-2 font-heading text-3xl font-semibold tabular-nums text-status-paid">
-            {users ? counts.admin : '—'}
-          </p>
-        </div>
-        <div className="rounded-xl bg-status-pending-bg p-4">
-          <p className="text-xs text-status-pending">Teachers</p>
-          <p className="mt-2 font-heading text-3xl font-semibold tabular-nums text-status-pending">
-            {users ? counts.teacher : '—'}
-          </p>
-        </div>
-        <div className="rounded-xl bg-muted/60 p-4">
-          <p className="text-xs text-muted-foreground">Students</p>
-          <p className="mt-2 font-heading text-3xl font-semibold tabular-nums text-foreground">
-            {users ? counts.student : '—'}
-          </p>
-        </div>
-      </div>
 
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
         <div className="relative min-w-0 flex-1">
@@ -334,7 +246,7 @@ export default function AdminRolesPage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') applySearch()
             }}
-            placeholder="Search by email"
+            placeholder="Search by name, phone, email, or student ID"
             className="min-h-11 pl-9"
             aria-label="Search users"
           />
@@ -345,14 +257,25 @@ export default function AdminRolesPage() {
           options={ROLE_FILTER_OPTIONS}
           onChange={(value) => {
             setRoleFilter(value)
-            void load(appliedQuery, value)
+            void load(1, appliedQuery, value)
           }}
-          className="sm:w-48"
+          className="sm:w-44"
         />
-        <Button className="min-h-11" onClick={applySearch}>
+        <Button
+          variant="secondary"
+          className="min-h-11"
+          onClick={applySearch}
+        >
           Search
         </Button>
       </div>
+
+      {users ? (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {total} account{total === 1 ? '' : 's'}
+          {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ''}
+        </p>
+      ) : null}
 
       {error ? (
         <div
@@ -371,32 +294,24 @@ export default function AdminRolesPage() {
         </div>
       ) : null}
 
-      {users && filteredLocal.length === 0 ? (
+      {users && users.length === 0 ? (
         <div className="rounded-xl bg-primary-wash px-5 py-12 text-center">
           <p className="font-heading text-base font-semibold text-foreground">
-            No users found
+            No accounts found
           </p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-            Create a user, or try a different email search or role filter.
+            {appliedQuery || roleFilter !== 'all'
+              ? 'Try a different search or role filter.'
+              : 'Create an account to get started.'}
           </p>
-          <Button
-            className="mt-4 min-h-11"
-            onClick={() => {
-              setCreateError(null)
-              setCreateForm(emptyCreateForm())
-              setCreateOpen(true)
-            }}
-          >
-            <PlusIcon />
-            New user
-          </Button>
         </div>
       ) : null}
 
-      {filteredLocal.length > 0 ? (
+      {users && users.length > 0 ? (
         <ul className="flex flex-col gap-2">
-          {filteredLocal.map((user) => {
+          {users.map((user) => {
             const isSelf = me?.id === user.id
+            const verified = user.isEmailVerified !== false
             return (
               <li
                 key={user.id}
@@ -405,17 +320,23 @@ export default function AdminRolesPage() {
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-foreground">{user.email}</p>
+                      <p className="font-medium text-foreground">
+                        {user.fullName || user.email}
+                      </p>
                       {isSelf ? (
                         <StatusBadge tone="pending" label="You" />
                       ) : null}
-                      {user.hasStudentProfile ? (
-                        <span className="rounded-md bg-background/80 px-2 py-0.5 text-xs text-muted-foreground">
-                          Student profile
-                        </span>
-                      ) : null}
+                      {verified ? (
+                        <StatusBadge tone="paid" label="Verified" />
+                      ) : (
+                        <StatusBadge tone="pending" label="Unverified email" />
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <p className="text-sm text-muted-foreground">
+                      {user.email}
+                      {user.phone ? ` · ${user.phone}` : ''}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {user.roles.length === 0 ? (
                         <span className="text-sm text-muted-foreground">
                           No roles assigned
@@ -424,47 +345,76 @@ export default function AdminRolesPage() {
                         user.roles.map((role) => (
                           <StatusBadge
                             key={role}
-                            tone={ROLE_TONE[role as RoleName] ?? 'neutral'}
-                            label={ROLE_LABELS[role as RoleName] ?? role}
+                            tone={ROLE_TONE[role] ?? 'neutral'}
+                            label={ROLE_LABELS[role] ?? role}
                           />
                         ))
                       )}
+                      {user.createdAt ? (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          Joined {formatDate(user.createdAt)}
+                        </span>
+                      ) : null}
                     </div>
-                    {user.createdAt ? (
-                      <p className="text-xs text-muted-foreground">
-                        Joined {formatDate(user.createdAt)}
-                      </p>
-                    ) : null}
                   </div>
 
-                  <div className="flex flex-wrap gap-2 lg:justify-end">
-                    {ALL_ROLES.map((role) => {
-                      const hasRole = user.roles.includes(role)
-                      const key = `${user.id}:${role}`
-                      const lockedSelfAdmin =
-                        isSelf && role === 'admin' && hasRole
-
-                      return (
+                  <div className="flex flex-col gap-2 lg:items-end">
+                    <div className="flex flex-wrap gap-2">
+                      {ALL_ROLES.map((role) => {
+                        const hasRole = user.roles.includes(role)
+                        const key = `${user.id}:${role}`
+                        const lockedSelfAdmin =
+                          isSelf && role === 'admin' && hasRole
+                        return (
+                          <Button
+                            key={role}
+                            size="sm"
+                            variant={hasRole ? 'secondary' : 'outline'}
+                            className="min-h-10"
+                            disabled={busyKey === key || lockedSelfAdmin}
+                            title={
+                              lockedSelfAdmin
+                                ? 'You cannot remove your own admin role'
+                                : undefined
+                            }
+                            onClick={() => {
+                              void toggleRole(user, role, hasRole)
+                            }}
+                          >
+                            <ShieldIcon />
+                            {hasRole ? 'Remove' : 'Grant'} {ROLE_LABELS[role]}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {!verified ? (
                         <Button
-                          key={role}
                           size="sm"
-                          variant={hasRole ? 'default' : 'outline'}
-                          className="min-h-11"
-                          disabled={busyKey === key || lockedSelfAdmin}
-                          title={
-                            lockedSelfAdmin
-                              ? 'You cannot remove your own admin role'
-                              : undefined
-                          }
+                          variant="outline"
+                          className="min-h-10"
+                          disabled={busyKey === `${user.id}:verify`}
                           onClick={() => {
-                            void toggleRole(user, role, hasRole)
+                            void handleVerifyEmail(user)
                           }}
                         >
-                          <ShieldIcon />
-                          {hasRole ? 'Remove' : 'Grant'} {ROLE_LABELS[role]}
+                          <CheckCircle2Icon />
+                          Mark verified
                         </Button>
-                      )
-                    })}
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="min-h-10 text-muted-foreground"
+                        disabled={busyKey === `${user.id}:resend`}
+                        onClick={() => {
+                          void handleResendAccess(user)
+                        }}
+                      >
+                        <MailIcon />
+                        {verified ? 'Send reset link' : 'Resend verification'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </li>
@@ -473,106 +423,45 @@ export default function AdminRolesPage() {
         </ul>
       ) : null}
 
-      <Modal
-        isOpen={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="New user"
-      >
-        <form
-          onSubmit={(e) => {
-            void handleCreate(e)
+      {users && totalPages > 1 ? (
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="secondary"
+            className="min-h-11"
+            disabled={page <= 1}
+            onClick={() => {
+              void load(page - 1, appliedQuery, roleFilter)
+            }}
+          >
+            Previous
+          </Button>
+          <p className="text-sm tabular-nums text-muted-foreground">
+            Page {page} of {totalPages}
+          </p>
+          <Button
+            variant="secondary"
+            className="min-h-11"
+            disabled={page >= totalPages}
+            onClick={() => {
+              void load(page + 1, appliedQuery, roleFilter)
+            }}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
+
+      {createOpen ? (
+        <CreateUserModal
+          open
+          onClose={() => setCreateOpen(false)}
+          initialRoles={[]}
+          title="Create account"
+          onCreated={() => {
+            void load(1, appliedQuery, roleFilter)
           }}
-          className="flex flex-col gap-4"
-          noValidate
-        >
-          <Input
-            label="Email"
-            type="email"
-            required
-            autoComplete="off"
-            value={createForm.email}
-            onChange={(e) =>
-              setCreateForm((p) => ({ ...p, email: e.target.value }))
-            }
-          />
-          <Input
-            label="Temporary password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={createForm.password}
-            onChange={(e) =>
-              setCreateForm((p) => ({ ...p, password: e.target.value }))
-            }
-          />
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Roles</p>
-            <div className="flex flex-wrap gap-2">
-              {ALL_ROLES.map((role) => {
-                const selected = createForm.roles.includes(role)
-                return (
-                  <Button
-                    key={role}
-                    type="button"
-                    size="sm"
-                    variant={selected ? 'default' : 'outline'}
-                    className={cn('min-h-11', !selected && 'font-normal')}
-                    onClick={() => toggleCreateRole(role)}
-                  >
-                    {ROLE_LABELS[role]}
-                  </Button>
-                )
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Student includes an ANA profile. Teacher/admin can be staff-only.
-            </p>
-          </div>
-
-          {createForm.roles.includes('student') ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Full name"
-                required
-                value={createForm.fullName}
-                onChange={(e) =>
-                  setCreateForm((p) => ({ ...p, fullName: e.target.value }))
-                }
-              />
-              <Input
-                label="Phone"
-                required
-                value={createForm.phone}
-                onChange={(e) =>
-                  setCreateForm((p) => ({ ...p, phone: e.target.value }))
-                }
-              />
-            </div>
-          ) : null}
-
-          {createError ? (
-            <p className="text-sm text-status-overdue" role="alert">
-              {createError}
-            </p>
-          ) : null}
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="secondary"
-              className="min-h-11"
-              onClick={() => setCreateOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" className="min-h-11" loading={createBusy}>
-              {createBusy ? 'Creating…' : 'Create user'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        />
+      ) : null}
     </div>
   )
 }

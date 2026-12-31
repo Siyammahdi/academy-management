@@ -35,16 +35,7 @@ export const TEACHER_NAV_SECTIONS: TeacherNavSection[] = [
   },
   {
     label: 'Teaching',
-    items: [
-      { href: '/teacher/batches', label: 'Your Batches' },
-      { href: '/teacher/class-links', label: 'Class Links' },
-      { href: '/teacher/homework', label: 'Homework' },
-      { href: '/teacher/recordings', label: 'Recordings' },
-    ],
-  },
-  {
-    label: 'Students',
-    items: [{ href: '/teacher/students', label: 'Your Students' }],
+    items: [{ href: '/teacher/batches', label: 'Your Batches' }],
   },
   {
     label: 'Payments',
@@ -69,7 +60,7 @@ export const TEACHER_MOBILE_TABS: TeacherNavItem[] = [
   { href: '/teacher', label: 'Home', shortLabel: 'Home' },
   { href: '/teacher/batches', label: 'Batches', shortLabel: 'Batches' },
   { href: '/teacher/payments', label: 'Verify', shortLabel: 'Verify' },
-  { href: '/teacher/students', label: 'Students', shortLabel: 'Students' },
+  { href: '/teacher/profile', label: 'Profile', shortLabel: 'Profile' },
 ]
 
 export interface BatchWorkspaceTab {
@@ -85,17 +76,12 @@ export function batchWorkspaceTabs(batchId: string): BatchWorkspaceTab[] {
     {
       href: base,
       label: 'Overview',
-      description: 'Windows, seats, and today’s focus for this batch',
+      description: 'Windows, seats, and schedule for this batch',
     },
     {
       href: `${base}/roster`,
       label: 'Roster',
       description: 'Students enrolled in this batch',
-    },
-    {
-      href: `${base}/classroom`,
-      label: 'Classroom',
-      description: 'Class link, homework, and recordings',
     },
   ]
 }

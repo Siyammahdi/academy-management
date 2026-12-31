@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Payment } from '@prisma/client';
 import { Public } from '../../common/decorators/public.decorator';
 import { GuestService } from './guest.service';
@@ -8,18 +16,17 @@ import { PaymentsService } from '../payments/payments.service';
 import { GuestPayGatewayDto } from '../payments/dto/guest-pay-gateway.dto';
 import { GuestPayManualDto } from '../payments/dto/guest-pay-manual.dto';
 
-// doc 06 §8 — the only public write surface besides auth. Every route here
-// is @Public(): no token, ever (doc 04 §5).
+// H-04 — rate-limit public guest lookup & pay endpoints to reduce enumeration / abuse.
 @Controller('guest')
+@UseGuards(ThrottlerGuard)
 export class GuestController {
   constructor(
     private readonly guestService: GuestService,
     private readonly paymentsService: PaymentsService,
   ) {}
 
-  // A query shaped as a POST (it takes a body), not a resource creation —
-  // 200, matching /auth/login's same reasoning.
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @Post('lookup')
   lookup(@Body() dto: GuestLookupDto): Promise<GuestLookupResult> {
@@ -27,6 +34,7 @@ export class GuestController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('pay/gateway')
   payGateway(
     @Body() dto: GuestPayGatewayDto,
@@ -35,6 +43,7 @@ export class GuestController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('pay/manual')
   payManual(@Body() dto: GuestPayManualDto): Promise<Payment> {
     return this.paymentsService.guestPayManual(dto.billingPeriodId, dto);

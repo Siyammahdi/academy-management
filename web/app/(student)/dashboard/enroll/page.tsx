@@ -21,6 +21,7 @@ import {
   type BatchWithSeats,
   type Course,
 } from '@/lib/api-client'
+import { batchEntryFee, deriveBatchStatus } from '@/lib/batch-status'
 import { formatDate, formatMoney } from '@/lib/format'
 
 function enrollErrorMessage(err: unknown): string {
@@ -80,9 +81,23 @@ export default function StudentEnrollPage() {
 
   useEffect(() => {
     let cancelled = false
-    reload().catch(() => {
-      if (!cancelled) setError('Open batches could not be loaded. Try again.')
-    })
+    Promise.all([
+      listBatches({ open: true, limit: 50 }),
+      listCourses(1, 100),
+    ])
+      .then(async ([list, courseList]) => {
+        if (cancelled) return
+        const enriched = await Promise.all(
+          list.data.map((batch) => getBatch(batch.id)),
+        )
+        if (cancelled) return
+        setBatches(enriched)
+        setCourseById(new Map(courseList.data.map((c) => [c.id, c])))
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Open batches could not be loaded. Try again.')
+      })
     return () => {
       cancelled = true
     }
@@ -177,6 +192,15 @@ export default function StudentEnrollPage() {
             const rowError = rowErrors[batch.id]
             const course = courseById.get(batch.courseId)
             const courseTitle = course?.title ?? 'Course'
+            const derivedStatus = deriveBatchStatus(batch)
+            const statusLabel =
+              derivedStatus === 'running'
+                ? 'Running'
+                : derivedStatus === 'enrolling'
+                  ? 'Enrolling'
+                  : derivedStatus === 'completed'
+                    ? 'Completed'
+                    : 'Upcoming'
             return (
               <li
                 key={batch.id}
@@ -196,11 +220,20 @@ export default function StudentEnrollPage() {
                       <h2 className="font-heading text-base font-semibold text-foreground">
                         {courseTitle}
                       </h2>
-                      <StatusBadge tone="pending" label="Enrolling" />
+                      <StatusBadge
+                        tone={
+                          derivedStatus === 'running'
+                            ? 'paid'
+                            : derivedStatus === 'enrolling'
+                              ? 'pending'
+                              : 'neutral'
+                        }
+                        label={statusLabel}
+                      />
                     </div>
                     <p className="text-sm text-muted-foreground">{batch.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      Enrollment fee {formatMoney(batch.enrollmentFee)} · Monthly{' '}
+                      Entry fee {formatMoney(batchEntryFee(batch))} · Monthly{' '}
                       {formatMoney(batch.monthlyFee)} · Closes{' '}
                       <span className="tabular-nums">
                         {formatDate(batch.enrollmentClosesAt)}
@@ -209,7 +242,7 @@ export default function StudentEnrollPage() {
                     <p className="text-xs tabular-nums text-muted-foreground">
                       {isFull
                         ? 'Full — try next batch.'
-                        : `${batch.seatsRemaining} of ${batch.capacity} seats left`}
+                        : `${batch.seatsRemaining} of ${batch.capacity} seats left (active + pending hold seats)`}
                     </p>
                     {rowError ? (
                       <p className="text-sm text-status-overdue" role="alert">
@@ -258,7 +291,7 @@ export default function StudentEnrollPage() {
             setPaymentTarget(null)
             void reloadEnrollment()
             toast.success(
-              'Online payment unlocks class after bank confirmation — no teacher review. Manual payments wait for verification.',
+              'Manual payment submitted as Pending until a teacher or admin verifies it.',
             )
           }}
         />

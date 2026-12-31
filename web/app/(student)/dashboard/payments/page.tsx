@@ -52,11 +52,18 @@ export default function StudentPaymentsPage() {
 
   useEffect(() => {
     let cancelled = false
-    reload().catch(() => {
-      if (!cancelled) {
-        setError('Your payment history could not be loaded. Try again.')
-      }
-    })
+    listMyPayments(1, 100)
+      .then((result) => {
+        if (!cancelled) {
+          setPayments(result.data)
+          setError(null)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Your payment history could not be loaded. Try again.')
+        }
+      })
     return () => {
       cancelled = true
     }

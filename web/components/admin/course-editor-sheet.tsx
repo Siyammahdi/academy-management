@@ -162,16 +162,19 @@ export function CourseEditorSheet({
 
   useEffect(() => {
     if (!open) return
-    setForm(course && mode === 'edit' ? courseToForm(course) : emptyForm())
-    setSlugManual(mode === 'edit')
-    setError(null)
-    setThumbnail(null)
-    setClearThumbnail(false)
-    setIsDragging(false)
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev)
-      return null
-    })
+    const t = window.setTimeout(() => {
+      setForm(course && mode === 'edit' ? courseToForm(course) : emptyForm())
+      setSlugManual(mode === 'edit')
+      setError(null)
+      setThumbnail(null)
+      setClearThumbnail(false)
+      setIsDragging(false)
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return null
+      })
+    }, 0)
+    return () => window.clearTimeout(t)
   }, [open, mode, course])
 
   useEffect(() => {
@@ -569,6 +572,14 @@ export function CourseEditorSheet({
               </div>
             </section>
 
+            <details className="rounded-xl border border-border/70">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-4 py-2 text-sm font-medium text-foreground">
+                <span>Content &amp; marketing (optional)</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  Descriptive only
+                </span>
+              </summary>
+              <div className="space-y-8 border-t border-border/60 p-4 sm:p-5">
             <section className="space-y-4">
               <div className="space-y-1">
                 <h3 className="text-sm font-medium text-foreground">
@@ -686,7 +697,8 @@ export function CourseEditorSheet({
                     Curriculum parts
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Optional. Descriptive only — they do not drive billing.
+                    Optional. Descriptive only — does not affect billing,
+                    enrollment, or status.
                   </p>
                 </div>
                 <Button
@@ -747,6 +759,8 @@ export function CourseEditorSheet({
                 </ul>
               )}
             </section>
+              </div>
+            </details>
 
             {error ? (
               <p className="text-sm text-status-overdue" role="alert">

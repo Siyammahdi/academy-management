@@ -59,7 +59,7 @@ export interface AdminBatchWorkspaceTab {
   description: string
 }
 
-/** Secondary nav inside an admin batch playground. */
+/** Secondary nav inside an admin batch workspace. */
 export function adminBatchWorkspaceTabs(
   batchId: string,
 ): AdminBatchWorkspaceTab[] {
@@ -74,11 +74,6 @@ export function adminBatchWorkspaceTabs(
       href: `${base}/roster`,
       label: 'Roster',
       description: 'Students, late joiners, withdrawals',
-    },
-    {
-      href: `${base}/classroom`,
-      label: 'Classroom',
-      description: 'Class link, homework, recordings',
     },
   ]
 }

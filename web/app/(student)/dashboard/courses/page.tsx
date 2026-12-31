@@ -51,9 +51,21 @@ export default function StudentCoursesPage() {
 
   useEffect(() => {
     let cancelled = false
-    reload().catch(() => {
-      if (!cancelled) setError('Your courses could not be loaded. Try again.')
-    })
+    Promise.all([
+      getMe(),
+      listMyEnrollments(1, 100),
+      listMyBillingPeriods(undefined, 1, 100),
+    ])
+      .then(([me, enrollmentResult, periodResult]) => {
+        if (cancelled) return
+        setUser(me)
+        setEnrollments(enrollmentResult.data)
+        setPeriods(periodResult.data)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Your courses could not be loaded. Try again.')
+      })
     return () => {
       cancelled = true
     }
@@ -82,12 +94,12 @@ export default function StudentCoursesPage() {
       <StudentPageHeader
         eyebrow="Learning"
         title={user ? possessiveCoursesTitle(user) : 'Your Courses'}
-        description="Batches you are enrolled in. Join class, copy the link, or pay an open due — each course stays separate."
+        description="Batches you are enrolled in. View status and pay any open due — each course stays separate."
         actions={
-          <>
+          <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="min-h-11"
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
               onClick={() => {
                 void reload()
               }}
@@ -101,7 +113,7 @@ export default function StudentCoursesPage() {
             >
               Browse & enroll
             </Button>
-          </>
+          </div>
         }
       />
 

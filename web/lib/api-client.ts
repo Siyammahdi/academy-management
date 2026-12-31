@@ -25,8 +25,8 @@ export type CourseStatus = 'active' | 'archived';
 export type BatchStatus = 'upcoming' | 'enrolling' | 'running' | 'completed';
 export type PeriodStatus = 'unpaid' | 'pending' | 'partially_paid' | 'paid';
 export type PaymentMethod = 'gateway' | 'manual';
-export type PaymentProvider = 'paystation' | 'sslcommerz' | 'manual';
-export type GatewayProvider = 'paystation' | 'sslcommerz';
+export type PaymentProvider = 'sslcommerz' | 'manual';
+export type GatewayProvider = 'sslcommerz';
 export type PaymentStatus = 'pending' | 'verified' | 'rejected' | 'expired';
 
 export interface CoursePart {
@@ -227,8 +227,10 @@ export interface UserSummary {
   id: string
   email: string
   fullName?: string | null
+  phone?: string | null
   roles: RoleName[]
   status?: 'active' | 'disabled'
+  isEmailVerified?: boolean
   createdAt?: string
   hasStudentProfile?: boolean
 }
@@ -544,7 +546,10 @@ export function getRoster(batchId: string): Promise<RosterEntry[]> {
 export function addLateJoiner(
   batchId: string,
   studentId: string,
-): Promise<{ enrollment: { id: string; status: string } }> {
+): Promise<{
+  enrollment: { id: string; status: string };
+  generatedPeriodCount?: number;
+}> {
   return apiFetch(`/batches/${batchId}/late-joiner`, {
     method: 'POST',
     body: JSON.stringify({ studentId }),
@@ -601,6 +606,42 @@ export function refundPayment(
   });
 }
 
+export interface AcademySettings {
+  defaultDueDayStart: number;
+  defaultDueDayEnd: number;
+  penaltyDay: number;
+  timezone: 'Asia/Dhaka';
+  updatedAt: string;
+}
+
+export interface JobStatusItem {
+  key: 'penalty' | 'billing' | 'expiry';
+  queue: string;
+  pattern: string | null;
+  timezone: string;
+  lastRunAt: string | null;
+  lastStatus: 'completed' | 'failed' | 'none';
+  nextRunAt: string | null;
+}
+
+export function getAcademySettings(): Promise<AcademySettings> {
+  return apiFetch('/settings');
+}
+
+export function updateAcademySettings(input: {
+  defaultDueDayStart: number;
+  defaultDueDayEnd: number;
+}): Promise<AcademySettings> {
+  return apiFetch('/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export function getJobsStatus(): Promise<{ jobs: JobStatusItem[] }> {
+  return apiFetch('/jobs/status');
+}
+
 // Admin-only job triggers (api/src/jobs) — same queue path as cron.
 export function triggerPenaltySweep(): Promise<{ jobId: string }> {
   return apiFetch('/jobs/penalty-sweep/trigger', { method: 'POST' });
@@ -641,6 +682,8 @@ export function createUser(input: {
   roles: RoleName[]
   fullName?: string
   phone?: string
+  guardianName?: string
+  guardianPhone?: string
 }): Promise<UserSummary> {
   return apiFetch('/users', {
     method: 'POST',
@@ -653,6 +696,29 @@ export function listUsers(
   q?: string,
 ): Promise<UserSummary[]> {
   return apiFetch(`/users${toQueryString({ role, q })}`);
+}
+
+export function listUsersPaginated(query: {
+  role?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}): Promise<Paginated<UserSummary>> {
+  return apiFetch(`/users/paginated${toQueryString(query)}`);
+}
+
+export function verifyUserEmail(userId: string): Promise<UserSummary> {
+  return apiFetch(`/users/${userId}/verify-email`, {
+    method: 'POST',
+  });
+}
+
+export function resendUserAccess(
+  userId: string,
+): Promise<{ mode: 'verification' | 'reset'; message: string }> {
+  return apiFetch(`/users/${userId}/resend-access`, {
+    method: 'POST',
+  });
 }
 
 export function assignUserRole(
@@ -736,7 +802,7 @@ export function listMyPayments(
 
 export function payGateway(
   billingPeriodId: string,
-  provider: GatewayProvider = 'paystation',
+  provider: GatewayProvider = 'sslcommerz',
 ): Promise<{ redirectUrl: string; provider: GatewayProvider }> {
   return apiFetch(`/billing-periods/${billingPeriodId}/pay/gateway`, {
     method: 'POST',
@@ -769,8 +835,10 @@ export function abandonGatewayPayment(
 
 export interface PayManualInput {
   amount: string;
+  manualMethod?: string;
   transactionReference: string;
   proofUrl: string;
+  note?: string;
 }
 
 export function payManual(

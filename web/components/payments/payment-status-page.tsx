@@ -22,22 +22,14 @@ interface PaymentStatusContentProps {
 }
 
 /**
- * PAY-03 — settlement is never "trusted from the browser alone".
+ * PAY-03 — settlement is never trusted from the browser alone.
  * On success we call /payments/gateway/confirm which validates with
- * SSLCommerz and activates enrollment (ENR-06). IPN does the same.
+ * SSLCommerz Order Validation API (IPN does the same, idempotently).
  */
 function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
   const searchParams = useSearchParams()
-  const providerParam = searchParams.get('provider')
-  const provider =
-    providerParam === 'paystation' || providerParam === 'sslcommerz'
-      ? providerParam
-      : searchParams.get('val_id')
-        ? 'sslcommerz'
-        : 'paystation'
   const tranId = searchParams.get('tran_id')
   const valId = searchParams.get('val_id')
-  const trxId = searchParams.get('trx_id')
   const signedIn = Boolean(getAccessToken())
   const { reload: reloadEnrollment } = useStudentEnrollment()
   const [payment, setPayment] = useState<
@@ -52,8 +44,7 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
   const [showReceipt, setShowReceipt] = useState(false)
 
   useEffect(() => {
-    if (intent !== 'success' || !tranId) return
-    if (provider === 'sslcommerz' && !valId) return
+    if (intent !== 'success' || !tranId || !valId) return
     let cancelled = false
 
     async function confirm(): Promise<void> {
@@ -61,10 +52,8 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
       try {
         const result = await confirmGatewayPayment({
           transactionReference: tranId!,
-          provider,
-          ...(provider === 'sslcommerz'
-            ? { valId: valId! }
-            : { trxId: trxId ?? undefined }),
+          provider: 'sslcommerz',
+          valId: valId!,
         })
         if (cancelled) return
         if (result.status === 'verified') {
@@ -89,7 +78,7 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
     return () => {
       cancelled = true
     }
-  }, [intent, tranId, valId, trxId, provider, signedIn, reloadEnrollment])
+  }, [intent, tranId, valId, signedIn, reloadEnrollment])
 
   useEffect(() => {
     if ((intent !== 'cancel' && intent !== 'fail') || !tranId) return
@@ -102,7 +91,7 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
           await reloadEnrollment()
         }
       } catch {
-        // Best-effort — PAY-05 expiry still cleans up if this fails.
+        // Best-effort — PAY-05 expiry cleans up otherwise.
       }
     }
 
@@ -146,64 +135,55 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
   if (intent === 'cancel') {
     heading = 'Payment cancelled'
     body =
-      'You cancelled before completing the payment. No charge was made — you can enroll again and pay when ready.'
+      'You cancelled before completing the payment. No charge was made — you can try again when ready.'
   } else if (intent === 'fail') {
     heading = 'Payment did not complete'
     body = signedIn
-      ? 'The online payment was not completed. Go back to enroll or applications and try again.'
+      ? 'The online payment was not completed. Return to your dues or applications to try again.'
       : 'The online payment was not completed. Try again from the guest pay page.'
   } else if (!signedIn && confirmStatus === 'confirming') {
     heading = 'Confirming payment…'
-    body = 'Checking with the bank. This usually takes a few seconds.'
+    body = 'Validating with SSLCommerz. This usually takes a few seconds.'
   } else if (!signedIn && isVerified) {
     heading = 'Payment successful'
-    body =
-      'The fee is settled. The student can sign in — classroom access is unlocked without teacher verification.'
+    body = 'The fee is settled. The student record is updated.'
   } else if (!signedIn) {
     heading = 'Payment submitted'
     body =
-      'If the charge succeeded, confirmation usually finishes within a minute. The student will see unlocked access on their dashboard.'
+      'If the charge succeeded, confirmation usually finishes within a minute via SSLCommerz.'
   } else if (error) {
     heading = 'Could not check payment status'
     body = error
   } else if (confirmStatus === 'pending') {
     heading = 'Payment is processing'
     body =
-      'The bank has not finished confirming yet. Wait a moment, then refresh — or check your dues shortly.'
+      'SSLCommerz has not finished confirming yet. Wait a moment and check again.'
     showRefresh = true
   } else if (
     payment === undefined ||
     confirmStatus === 'confirming' ||
-    (confirmStatus === 'idle' &&
-      tranId &&
-      (provider === 'paystation' || Boolean(valId)))
+    (confirmStatus === 'idle' && tranId && Boolean(valId))
   ) {
     heading = 'Confirming your payment…'
-    body =
-      'Validating with the bank. Online payments unlock your course automatically — no teacher verification.'
+    body = 'Validating with SSLCommerz.'
   } else if (isVerified) {
-    heading = enrollmentActivated
-      ? 'You are enrolled'
-      : 'Payment successful'
+    heading = enrollmentActivated ? 'Enrollment active' : 'Payment successful'
     body = enrollmentActivated
-      ? 'Your online payment is confirmed. Classroom, homework, and courses are unlocked — no teacher verification needed.'
-      : 'Your dues have been updated. Open your dashboard to continue.'
+      ? 'Your payment is confirmed and your enrollment is now Active.'
+      : 'Your dues have been updated.'
   } else if (payment === null) {
     heading = 'Payment status unknown'
     body =
       'We could not find a matching payment. Check your dues page for the current balance.'
   } else if (payment.status === 'rejected') {
     heading = 'Payment rejected'
-    body =
-      'This payment could not be verified. Contact an admin or try again from your dues page.'
+    body = 'This payment could not be verified. Contact an admin or try again.'
   } else if (payment.status === 'expired') {
     heading = 'Payment session expired'
-    body =
-      'This payment was not completed in time. Try again from your dues page.'
+    body = 'This session expired before completing. Try again from your dues page.'
   } else {
     heading = 'Still confirming'
-    body =
-      'The bank has not finished confirming yet. Online payments do not need teacher review — check again in a moment.'
+    body = 'SSLCommerz has not finished confirming yet. Check again shortly.'
     showRefresh = true
   }
 
@@ -250,15 +230,6 @@ function PaymentStatusContent({ intent }: PaymentStatusContentProps) {
                 ? 'Go to dashboard'
                 : 'Go to dues'}
             </Button>
-            {isVerified && enrollmentActivated ? (
-              <Button
-                variant="secondary"
-                className="min-h-11"
-                render={<Link href="/dashboard/classroom" />}
-              >
-                Open classroom
-              </Button>
-            ) : null}
             {isVerified && payment ? (
               <Button
                 variant="outline"

@@ -9,7 +9,6 @@ import type {
   GatewayStatusQuery,
   GatewayStatusResult,
   GatewayTrxStatus,
-  PaymentGateway,
 } from './payment-gateway';
 
 interface PaystationInitiateResponse {
@@ -62,7 +61,7 @@ function amountAsString(value: string | number | undefined): string | undefined 
 }
 
 @Injectable()
-export class PaystationGatewayService implements PaymentGateway {
+export class PaystationGatewayService {
   readonly provider = 'paystation' as const;
   private readonly logger = new Logger(PaystationGatewayService.name);
   private readonly baseUrl = (process.env.PAYSTATION_BASE_URL ?? '').replace(

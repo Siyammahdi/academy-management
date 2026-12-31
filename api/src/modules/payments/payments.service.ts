@@ -140,6 +140,8 @@ export class PaymentsService {
         paidBy: 'student',
         transactionReference: dto.transactionReference,
         proofUrl: dto.proofUrl,
+        manualMethod: dto.manualMethod,
+        note: dto.note,
         actorUserId: actor.id,
       }),
     );
@@ -201,6 +203,8 @@ export class PaymentsService {
         paidBy: 'guest',
         transactionReference: dto.transactionReference,
         proofUrl: dto.proofUrl,
+        manualMethod: dto.manualMethod,
+        note: dto.note,
         guestName: dto.guestName,
         guestPhone: dto.guestPhone,
         actorUserId: null,
@@ -296,10 +300,12 @@ export class PaymentsService {
       billingPeriodId: string;
       amount: Prisma.Decimal;
       method: 'gateway' | 'manual';
-      provider: 'paystation' | 'sslcommerz' | 'manual';
+      provider: 'sslcommerz' | 'manual';
       paidBy: 'student' | 'guest';
       transactionReference: string;
       proofUrl?: string;
+      manualMethod?: string;
+      note?: string;
       guestName?: string;
       guestPhone?: string;
       actorUserId: string | null;
@@ -332,6 +338,8 @@ export class PaymentsService {
           paidBy: params.paidBy,
           amount: formatMoney(params.amount),
           billingPeriodId: params.billingPeriodId,
+          ...(params.manualMethod ? { manualMethod: params.manualMethod } : {}),
+          ...(params.note ? { note: params.note } : {}),
         },
       },
       tx,
@@ -593,27 +601,17 @@ export class PaymentsService {
       return { status: existing.status, enrollmentActivated: false };
     }
 
-    const provider =
-      existing.provider === 'paystation' || existing.provider === 'sslcommerz'
-        ? existing.provider
-        : this.gateways.resolveId(dto.provider);
-
-    const outcome =
-      provider === 'sslcommerz'
-        ? await this.settleGatewayFromProvider(existing, {
-            providerRef: (() => {
-              const valId = dto.valId?.trim();
-              if (!valId) {
-                throw new BadRequestException(
-                  'Payment confirmation is missing the bank validation id.',
-                );
-              }
-              return valId;
-            })(),
-          })
-        : await this.settleGatewayFromProvider(existing, {
-            providerRef: dto.trxId?.trim(),
-          });
+    const outcome = await this.settleGatewayFromProvider(existing, {
+      providerRef: (() => {
+        const valId = dto.valId?.trim();
+        if (!valId) {
+          throw new BadRequestException(
+            'Payment confirmation is missing the bank validation id.',
+          );
+        }
+        return valId;
+      })(),
+    });
 
     if (outcome === 'pending') {
       return { status: 'pending', enrollmentActivated: false };
@@ -641,10 +639,7 @@ export class PaymentsService {
     payment: Payment,
     opts: { providerRef?: string },
   ): Promise<'verified' | 'rejected' | 'pending'> {
-    const provider =
-      payment.provider === 'paystation' || payment.provider === 'sslcommerz'
-        ? payment.provider
-        : 'sslcommerz';
+    const provider = 'sslcommerz';
     const gateway = this.gateways.get(provider);
     const invoice = payment.transactionReference;
     if (!invoice) {

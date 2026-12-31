@@ -64,7 +64,10 @@ export function RoleManagementCard({
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    setSelected(primaryRoleOf(roles))
+    const t = window.setTimeout(() => {
+      setSelected(primaryRoleOf(roles))
+    }, 0)
+    return () => window.clearTimeout(t)
   }, [roles])
 
   const dirty = selected !== current

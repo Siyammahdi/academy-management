@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useRef } from 'react'
 
-import { EASE, ScrollTrigger } from '@/lib/gsap'
+import { ScrollTrigger } from '@/lib/gsap'
 import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { usePrefersReducedMotion } from '@/lib/gsap/use-prefers-reduced-motion'
 import { HERO_POSTERS } from '@/lib/marketing/media'
@@ -20,41 +20,16 @@ export function HeroCourseMarquee({ className }: { className?: string }) {
   const reduced = usePrefersReducedMotion()
 
   useGsapContext(rootRef, (gsap) => {
+    if (reduced) return
     const root = rootRef.current
     if (!root) return
 
     const track = root.querySelector<HTMLElement>('[data-hero-marquee-track]')
     if (!track) return
 
-    gsap.fromTo(
-      root,
-      { opacity: 0, y: 36 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 1.1,
-        ease: EASE.expo,
-        delay: 0.35,
-      },
-    )
-
-    const cards = track.querySelectorAll<HTMLElement>('[data-hero-poster]')
-    gsap.fromTo(
-      cards,
-      { opacity: 0, y: 28, scale: 0.94 },
-      {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.85,
-        stagger: 0.045,
-        ease: EASE.backSoft,
-        delay: 0.45,
-      },
-    )
-
-    // Three identical sets; advance by one set so the loop seams cleanly.
     const width = track.scrollWidth / 3
+    if (width <= 0) return
+
     const tween = gsap.fromTo(
       track,
       { x: 0 },
@@ -77,23 +52,7 @@ export function HeroCourseMarquee({ className }: { className?: string }) {
         tween.timeScale(1 + boost)
       },
     })
-
-    // Subtle vertical scrub so the strip floats with page scroll.
-    gsap.fromTo(
-      root,
-      { y: 12 },
-      {
-        y: -20,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 1.4,
-        },
-      },
-    )
-  }, [])
+  }, [reduced])
 
   return (
     <div
@@ -111,7 +70,6 @@ export function HeroCourseMarquee({ className }: { className?: string }) {
       }}
       className={cn(
         'relative w-full overflow-hidden',
-        !reduced && 'opacity-0',
         className,
       )}
     >

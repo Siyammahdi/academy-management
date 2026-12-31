@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   LayersIcon,
+  PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   UserPlusIcon,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react'
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CreateUserModal } from '@/components/admin/create-user-modal'
 import { StatusBadge } from '@/components/money/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -51,6 +53,7 @@ export default function AdminTeachersPage() {
   const [rows, setRows] = useState<TeacherRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [createOpen, setCreateOpen] = useState(false)
 
   async function reload(): Promise<void> {
     try {
@@ -99,18 +102,24 @@ export default function AdminTeachersPage() {
       <AdminPageHeader
         eyebrow="Academy"
         title="Teachers"
-        description="People who can verify payments and run classrooms on assigned batches. Open a teacher for full profile and role management, or assign them from a batch."
+        description="Teachers who can verify manual payments on their assigned batches."
         actions={
-          <Button
-            variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              void reload()
-            }}
-          >
-            <RefreshCwIcon />
-            Refresh
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
+              onClick={() => {
+                void reload()
+              }}
+            >
+              <RefreshCwIcon />
+              Refresh
+            </Button>
+            <Button className="min-h-11" onClick={() => setCreateOpen(true)}>
+              <PlusIcon />
+              New teacher
+            </Button>
+          </div>
         }
       />
 
@@ -172,7 +181,7 @@ export default function AdminTeachersPage() {
           </p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
             {rows.length === 0
-              ? 'Users with the teacher role appear here. Role assignment is not in the API yet — grant the role in ops, then assign them on a batch.'
+              ? 'Create a teacher account, then assign them to a batch.'
               : 'Try a different email or batch name.'}
           </p>
           <Button
@@ -261,9 +270,20 @@ export default function AdminTeachersPage() {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Assignment uses batch teacher endpoints. Role changes are available on
-        each teacher&apos;s details page (and under Roles).
+        Role changes and access resets are available on each teacher&apos;s details page and under Accounts &amp; Roles.
       </p>
+
+      {createOpen ? (
+        <CreateUserModal
+          open
+          onClose={() => setCreateOpen(false)}
+          initialRoles={['teacher']}
+          title="New teacher"
+          onCreated={() => {
+            void reload()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

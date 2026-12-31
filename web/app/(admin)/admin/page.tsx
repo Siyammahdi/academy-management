@@ -7,7 +7,6 @@ import {
   ClipboardCheckIcon,
   LayersIcon,
   RefreshCwIcon,
-  UserPlusIcon,
   UsersIcon,
 } from 'lucide-react'
 
@@ -19,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getMe, type AuthUser } from '@/lib/auth'
 import { formatDate, formatMoney } from '@/lib/format'
+import { formatAuditAction, formatAuditTarget } from '@/lib/audit-labels'
 import {
   formatDhakaClock,
   formatDhakaToday,
@@ -262,8 +262,8 @@ export default function AdminOverviewPage() {
         user={data.user}
         description={
           attentionCount > 0
-            ? `${attentionCount} item${attentionCount === 1 ? '' : 's'} need your attention — seat pressure, money waiting, and batches still without a teacher.`
-            : 'Seat pressure, money waiting on confirmation, and teachers who still need a batch — not classroom homework. That stays with course teachers.'
+            ? `${attentionCount} item${attentionCount === 1 ? '' : 's'} need attention — seat pressure, payments waiting, or batches without a teacher.`
+            : 'Enrollments, payments, and student records in one place.'
         }
         aside={
           <div className="shrink-0 rounded-xl bg-background/80 px-2.5 py-1.5 text-right sm:px-3 sm:py-2">
@@ -276,25 +276,17 @@ export default function AdminOverviewPage() {
           </div>
         }
         actions={
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="flex flex-wrap gap-2">
             <Button
-              className="min-h-11 min-w-0"
+              className="min-h-11"
               render={<Link href="/admin/payments" />}
             >
               <ClipboardCheckIcon />
               Verify payments
             </Button>
             <Button
-              variant="secondary"
-              className="min-h-11 min-w-0"
-              render={<Link href="/admin/batches" />}
-            >
-              <LayersIcon />
-              Batches
-            </Button>
-            <Button
               variant="ghost"
-              className="col-span-2 min-h-11 text-muted-foreground sm:col-span-1"
+              className="min-h-11 text-muted-foreground"
               onClick={() => {
                 void reload()
               }}
@@ -321,8 +313,7 @@ export default function AdminOverviewPage() {
             Academy pulse
           </h2>
           <p className="text-sm text-muted-foreground">
-            Counts the backend can answer today — students, catalog, open
-            batches, and manual payments waiting on a human.
+            Live counts across students, courses, batches, and pending payments.
           </p>
         </div>
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
@@ -397,7 +388,7 @@ export default function AdminOverviewPage() {
               id: batch.id,
               href: `/admin/batches/${batch.id}`,
               primary: batch.name,
-              secondary: 'Assign a teacher so verification and classroom stay covered',
+              secondary: 'Assign a teacher so manual payments can be verified',
               badge: { tone: 'pending' as const, label: 'Unassigned' },
             }))}
           />
@@ -413,43 +404,6 @@ export default function AdminOverviewPage() {
           void reload()
         }}
       />
-
-      <section className="min-w-0 space-y-3">
-        <div className="space-y-1">
-          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-            Quick actions
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            The moves an academy owner makes most days.
-          </p>
-        </div>
-        <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <QuickAction
-            href="/admin/courses"
-            icon={BookOpenIcon}
-            label="Manage courses"
-            hint="Fees and catalog"
-          />
-          <QuickAction
-            href="/admin/batches"
-            icon={LayersIcon}
-            label="Open a batch"
-            hint="Capacity and windows"
-          />
-          <QuickAction
-            href="/admin/teachers"
-            icon={UserPlusIcon}
-            label="See teachers"
-            hint="Who can verify"
-          />
-          <QuickAction
-            href="/admin/payments"
-            icon={ClipboardCheckIcon}
-            label="Payment queue"
-            hint="Confirm arrivals"
-          />
-        </div>
-      </section>
 
       <section className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="rounded-xl bg-muted/50 p-4 sm:p-5">
@@ -612,10 +566,10 @@ export default function AdminOverviewPage() {
                   className="rounded-lg bg-background/50 px-3 py-2"
                 >
                   <p className="text-sm font-medium text-foreground">
-                    {log.action}
+                    {formatAuditAction(log.action)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {formatDate(log.createdAt, 'short')} — Target {log.targetType}
+                    {formatDate(log.createdAt, 'short')} · {formatAuditTarget(log.targetType)}
                   </p>
                 </div>
               ))
@@ -672,32 +626,5 @@ function AttentionPanel({
         </ul>
       )}
     </div>
-  )
-}
-
-function QuickAction({
-  href,
-  icon: Icon,
-  label,
-  hint,
-}: {
-  href: string
-  icon: typeof BookOpenIcon
-  label: string
-  hint: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex min-h-11 items-center gap-3 rounded-xl bg-muted/50 px-4 py-3 transition-colors hover:bg-muted"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-wash text-primary-strong">
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">{label}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
-      </span>
-    </Link>
   )
 }

@@ -26,7 +26,7 @@ export default function StudentApplicationsPage() {
   const { applications, loading, error, reload, hasPending } =
     useStudentEnrollment()
 
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(true)
   const [periods, setPeriods] = useState<BillingPeriodWithContext[] | null>(
     null,
   )
@@ -38,9 +38,7 @@ export default function StudentApplicationsPage() {
   } | null>(null)
   const [loadingPayId, setLoadingPayId] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!loading) setReady(true)
-  }, [loading])
+  void setReady
 
   async function reloadPeriods(): Promise<void> {
     try {
@@ -53,11 +51,15 @@ export default function StudentApplicationsPage() {
   }
 
   useEffect(() => {
-    if (!hasPending) {
-      setPeriods([])
-      return
-    }
     let cancelled = false
+    if (!hasPending) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setPeriods([])
+      })
+      return () => {
+        cancelled = true
+      }
+    }
     listMyBillingPeriods(undefined, 1, 100)
       .then((result) => {
         if (!cancelled) {

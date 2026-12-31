@@ -152,7 +152,7 @@ export function SiteFooter() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <a
                 href={`mailto:${t.contact.email}`}
-                className="group flex items-start gap-3 rounded-xl bg-primary-wash/70 p-4 transition-colors hover:bg-primary-wash"
+                className="group flex items-start gap-3 rounded-xl bg-primary-wash/70 p-4 transition-colors hover:bg-primary-wash sm:col-span-2"
               >
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-background text-primary-strong">
                   <MailIcon className="size-4" aria-hidden />
@@ -161,7 +161,7 @@ export function SiteFooter() {
                   <span className="block text-xs text-muted-foreground">
                     {t.contactPage.email}
                   </span>
-                  <span className="mt-0.5 block break-all text-sm font-medium text-primary-strong group-hover:underline group-hover:underline-offset-4">
+                  <span className="mt-0.5 block whitespace-nowrap text-sm font-medium text-primary-strong group-hover:underline group-hover:underline-offset-4">
                     {t.contact.email}
                   </span>
                 </span>
@@ -169,7 +169,7 @@ export function SiteFooter() {
 
               <a
                 href={`tel:${t.contact.phoneHref}`}
-                className="group flex items-start gap-3 rounded-xl bg-primary-wash/70 p-4 transition-colors hover:bg-primary-wash"
+                className="group flex items-start gap-3 rounded-xl bg-primary-wash/70 p-4 transition-colors hover:bg-primary-wash sm:col-span-2"
               >
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-background text-primary-strong">
                   <PhoneIcon className="size-4" aria-hidden />

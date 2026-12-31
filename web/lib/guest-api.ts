@@ -1,8 +1,3 @@
-// doc 06 §8 — the guest payment surface. Unauthenticated: apiFetch attaches
-// a token only if one exists in the browser, and these routes ignore it
-// either way (they're @Public() on the API side), so this is safe to call
-// from a logged-out visitor exactly as-is.
-
 import { apiFetch } from './api';
 
 export interface GuestOutstandingDue {
@@ -29,7 +24,7 @@ export interface GuestPayGatewayInput {
   billingPeriodId: string;
   guestName: string;
   guestPhone: string;
-  provider?: 'paystation' | 'sslcommerz';
+  provider?: 'sslcommerz';
 }
 
 export function guestPayGateway(
@@ -39,7 +34,7 @@ export function guestPayGateway(
     method: 'POST',
     body: JSON.stringify({
       ...input,
-      provider: input.provider ?? 'paystation',
+      provider: 'sslcommerz',
     }),
   });
 }
@@ -47,8 +42,10 @@ export function guestPayGateway(
 export interface GuestPayManualInput {
   billingPeriodId: string;
   amount: string;
+  manualMethod?: string;
   transactionReference: string;
   proofUrl: string;
+  note?: string;
   guestName: string;
   guestPhone: string;
 }

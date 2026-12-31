@@ -17,6 +17,7 @@ import {
   type BatchWithSeats,
   type CourseDetail,
 } from '@/lib/api-client'
+import { batchEntryFee, deriveBatchStatus } from '@/lib/batch-status'
 import { formatDate, formatMoney } from '@/lib/format'
 import { resolveEnrollCta } from '@/lib/marketing/enroll-cta'
 import { usePublicAuth } from '@/lib/use-public-auth'
@@ -280,16 +281,21 @@ export function CourseDetailsPage({ slug }: { slug: string }) {
                   Fees
                 </h2>
                 <p className="mt-2 text-sm text-primary-strong/70">
-                  Current price list. An open batch freezes these amounts for
-                  everyone in it.
+                  {openBatch
+                    ? `Current batch (${openBatch.name}) fees.`
+                    : 'Default template fees. Final fees are set when a batch opens.'}
                 </p>
                 <dl className="mt-6 space-y-4">
                   <div className="flex items-baseline justify-between gap-4">
                     <dt className="text-sm text-primary-strong/80">
-                      Enrollment
+                      Entry fee
                     </dt>
                     <dd className="font-heading text-xl font-semibold tabular-nums text-primary-strong">
-                      {formatMoney(course.enrollmentFee)}
+                      {formatMoney(
+                        openBatch
+                          ? batchEntryFee(openBatch)
+                          : course.enrollmentFee,
+                      )}
                     </dd>
                   </div>
                   {course.billingType === 'monthly' ? (
@@ -298,7 +304,11 @@ export function CourseDetailsPage({ slug }: { slug: string }) {
                         Monthly
                       </dt>
                       <dd className="font-heading text-xl font-semibold tabular-nums text-primary-strong">
-                        {formatMoney(course.monthlyFee)}
+                        {formatMoney(
+                          openBatch
+                            ? openBatch.monthlyFee
+                            : course.monthlyFee,
+                        )}
                       </dd>
                     </div>
                   ) : (
@@ -357,11 +367,12 @@ export function CourseDetailsPage({ slug }: { slug: string }) {
                           </span>
                         </div>
                         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                          Starts {formatDate(batch.courseStartDate)} · closes{' '}
+                          Status: {deriveBatchStatus(batch)} · Starts{' '}
+                          {formatDate(batch.courseStartDate)} · closes{' '}
                           {formatDate(batch.enrollmentClosesAt)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                          Entry {formatMoney(batch.enrollmentFee)}
+                          Entry {formatMoney(batchEntryFee(batch))}
                           {course.billingType === 'monthly'
                             ? ` · monthly ${formatMoney(batch.monthlyFee)}`
                             : null}

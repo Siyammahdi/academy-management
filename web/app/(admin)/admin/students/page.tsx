@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   LayersIcon,
+  PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   UsersIcon,
 } from 'lucide-react'
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CreateUserModal } from '@/components/admin/create-user-modal'
 import { StatusBadge } from '@/components/money/status-badge'
 import { FilterDropdown } from '@/components/ui/filter-dropdown'
 import { Button } from '@/components/ui/button'
@@ -38,6 +40,7 @@ export default function AdminStudentsPage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
 
   async function fetchDirectory(
     nextPage: number,
@@ -120,19 +123,25 @@ export default function AdminStudentsPage() {
       <AdminPageHeader
         eyebrow="Academy"
         title="Students"
-        description="Academy student profiles — search by ANA id, name, phone, or email. Open a batch roster to manage enrollments on a specific class."
+        description="Student profiles — search by student ID, name, phone, or email."
         actions={
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={busy}
-            onClick={() => {
-              void loadDirectory(page, appliedQuery, status)
-            }}
-          >
-            <RefreshCwIcon />
-            Refresh
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
+              disabled={busy}
+              onClick={() => {
+                void loadDirectory(page, appliedQuery, status)
+              }}
+            >
+              <RefreshCwIcon />
+              Refresh
+            </Button>
+            <Button className="min-h-11" onClick={() => setCreateOpen(true)}>
+              <PlusIcon />
+              New student
+            </Button>
+          </div>
         }
       />
 
@@ -173,7 +182,7 @@ export default function AdminStudentsPage() {
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
         <div className="relative min-w-0 flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -343,6 +352,18 @@ export default function AdminStudentsPage() {
           </ul>
         )}
       </section>
+
+      {createOpen ? (
+        <CreateUserModal
+          open
+          onClose={() => setCreateOpen(false)}
+          initialRoles={['student']}
+          title="New student"
+          onCreated={() => {
+            void loadDirectory(1, appliedQuery, status)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

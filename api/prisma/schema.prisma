@@ -560,3 +560,14 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+/// Singleton academy configuration (id = 1).
+/// Penalty day is always derived as defaultDueDayEnd + 1 (00:00 Asia/Dhaka).
+model AcademySettings {
+  id                 Int      @id @default(1)
+  defaultDueDayStart Int      @default(1) @map("default_due_day_start")
+  defaultDueDayEnd   Int      @default(5) @map("default_due_day_end")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("academy_settings")
+}

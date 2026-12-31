@@ -4,14 +4,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
 
-// Deliberately no enrollmentFee / monthlyFee here — doc 06 §13: fees are
-// never accepted from the client. FEE-02 copies them from the course
-// server-side. The global ValidationPipe's forbidNonWhitelisted rejects any
-// request that tries to supply them.
+const DECIMAL_MONEY = /^\d+(\.\d{1,2})?$/;
+
 export class CreateBatchDto {
   @IsString()
   @IsNotEmpty()
@@ -24,6 +23,21 @@ export class CreateBatchDto {
   @IsInt()
   @Min(1)
   capacity: number;
+
+  // Optional Advanced overrides — when omitted, copied from Course template.
+  @IsOptional()
+  @IsString()
+  @Matches(DECIMAL_MONEY, {
+    message: 'enrollmentFee must be a non-negative decimal with up to 2 places',
+  })
+  enrollmentFee?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(DECIMAL_MONEY, {
+    message: 'monthlyFee must be a non-negative decimal with up to 2 places',
+  })
+  monthlyFee?: string;
 
   // FEE-04 — 0-100 inclusive, entry only
   @IsOptional()
@@ -41,6 +55,7 @@ export class CreateBatchDto {
   @IsDateString()
   enrollmentClosesAt: string;
 
+  // When omitted, defaulted from AcademySettings.
   @IsOptional()
   @IsInt()
   @Min(1)

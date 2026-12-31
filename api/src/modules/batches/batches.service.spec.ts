@@ -50,9 +50,17 @@ describe('BatchesService', () => {
         enrollmentFee: { toString: () => '1000.00' },
         monthlyFee: { toString: () => '500.00' },
       };
-      const created = { ...course, id: 'batch1' };
+      const created = {
+        ...course,
+        id: 'batch1',
+        status: 'upcoming',
+        courseStartDate: new Date('2026-08-01T00:00:00.000Z'),
+        enrollmentOpensAt: new Date('2026-07-01T00:00:00.000Z'),
+        enrollmentClosesAt: new Date('2026-07-31T00:00:00.000Z'),
+      };
       const tx = {
         course: { findUnique: jest.fn().mockResolvedValue(course) },
+        academySettings: { findUnique: jest.fn().mockResolvedValue(null) },
         batch: { create: jest.fn().mockResolvedValue(created) },
       };
       const { service, audit } = createService(tx);
@@ -70,19 +78,16 @@ describe('BatchesService', () => {
       );
 
       expect(tx.batch.create).toHaveBeenCalledWith({
-        data: {
+        data: expect.objectContaining({
           courseId: 'course1',
           name: 'Batch 1',
           enrollmentFee: course.enrollmentFee,
           monthlyFee: course.monthlyFee,
-          entryDiscountPercent: undefined,
+          entryDiscountPercent: 0,
           capacity: 30,
-          courseStartDate: new Date('2026-08-01T00:00:00.000Z'),
-          enrollmentOpensAt: new Date('2026-07-01T00:00:00.000Z'),
-          enrollmentClosesAt: new Date('2026-07-31T00:00:00.000Z'),
-          dueDayStart: undefined,
-          dueDayEnd: undefined,
-        },
+          dueDayStart: 1,
+          dueDayEnd: 5,
+        }),
       });
       expect(audit.record).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -131,7 +136,17 @@ describe('BatchesService', () => {
     });
 
     it('rejects a dueDayStart after dueDayEnd', async () => {
-      const { service } = createService({});
+      const tx = {
+        course: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'course1',
+            enrollmentFee: { toString: () => '1000.00' },
+            monthlyFee: { toString: () => '500.00' },
+          }),
+        },
+        academySettings: { findUnique: jest.fn().mockResolvedValue(null) },
+      };
+      const { service } = createService(tx);
 
       await expect(
         service.create(
@@ -214,7 +229,13 @@ describe('BatchesService', () => {
 
   describe('changeStatus', () => {
     it('BIL-11: records the new status and writes a batch_status_changed audit entry', async () => {
-      const before = { id: 'batch1', status: 'enrolling' };
+      const before = {
+        id: 'batch1',
+        status: 'enrolling',
+        courseStartDate: new Date('2099-09-01T00:00:00.000Z'),
+        enrollmentOpensAt: new Date('2020-01-01T00:00:00.000Z'),
+        enrollmentClosesAt: new Date('2099-08-31T00:00:00.000Z'),
+      };
       const after = { id: 'batch1', status: 'completed' };
       const tx = {
         batch: {

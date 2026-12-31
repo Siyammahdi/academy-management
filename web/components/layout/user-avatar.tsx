@@ -6,7 +6,6 @@ import { useCurrentUser } from '@/components/auth/current-user-provider'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { fetchUserAvatarObjectUrl } from '@/lib/api-client'
 import type { AuthUser } from '@/lib/auth'
-import { fetchProfileAvatarObjectUrl } from '@/lib/profile'
 import { initials } from '@/lib/user-display'
 import { cn } from '@/lib/utils'
 
@@ -22,62 +21,36 @@ export function UserAvatar({
   className,
 }: UserAvatarProps) {
   const { user: currentUser, avatarUrl: currentAvatarUrl } = useCurrentUser()
-  const [ownUrl, setOwnUrl] = useState<string | null>(null)
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null)
 
   const isCurrentUser = currentUser?.id === user.id
   const displayUser = isCurrentUser && currentUser ? currentUser : user
-  const imageUrl = isCurrentUser
-    ? (currentAvatarUrl ?? ownUrl)
-    : remoteUrl
+  const imageUrl = isCurrentUser ? currentAvatarUrl : remoteUrl
 
   useEffect(() => {
-    if (!isCurrentUser) {
-      if (!user.hasAvatar) {
-        setRemoteUrl(null)
-        return
-      }
-
-      let cancelled = false
-      let objectUrl: string | null = null
-
-      void fetchUserAvatarObjectUrl(user.id).then((url) => {
-        if (cancelled) {
-          if (url) URL.revokeObjectURL(url)
-          return
-        }
-        objectUrl = url
-        setRemoteUrl(url)
-      })
-
-      return () => {
-        cancelled = true
-        if (objectUrl) URL.revokeObjectURL(objectUrl)
-      }
-    }
-
-    if (currentAvatarUrl) {
-      setOwnUrl(null)
-      return
+    if (isCurrentUser) return
+    if (!user.hasAvatar) {
+      const t = window.setTimeout(() => setRemoteUrl(null), 0)
+      return () => window.clearTimeout(t)
     }
 
     let cancelled = false
     let objectUrl: string | null = null
 
-    void fetchProfileAvatarObjectUrl().then((url) => {
+    void fetchUserAvatarObjectUrl(user.id).then((url) => {
       if (cancelled) {
         if (url) URL.revokeObjectURL(url)
         return
       }
       objectUrl = url
-      setOwnUrl(url)
+      setRemoteUrl(url)
     })
 
     return () => {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [currentAvatarUrl, isCurrentUser, user.hasAvatar, user.id])
+  }, [isCurrentUser, user.hasAvatar, user.id])
 
   return (
     <Avatar size={size} className={cn('bg-primary-wash', className)}>

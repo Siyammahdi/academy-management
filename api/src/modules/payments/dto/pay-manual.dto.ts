@@ -1,4 +1,11 @@
-import { IsDecimal, IsNotEmpty, IsString, IsUrl } from 'class-validator';
+import {
+  IsDecimal,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MaxLength,
+} from 'class-validator';
 import { IsPositiveDecimalString } from '../../../common/validators/is-positive-decimal-string.validator';
 
 // PAY-06 — a manual payment requires a transactionReference and a proofUrl.
@@ -9,10 +16,20 @@ export class PayManualDto {
   @IsPositiveDecimalString()
   amount: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  manualMethod?: string;
+
   @IsString()
   @IsNotEmpty()
   transactionReference: string;
 
   @IsUrl({ protocols: ['https'], require_protocol: true })
   proofUrl: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }

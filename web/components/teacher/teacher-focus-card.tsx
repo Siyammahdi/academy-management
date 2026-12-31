@@ -5,18 +5,15 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   ClipboardCheckIcon,
-  LinkIcon,
 } from 'lucide-react'
 
 import { AmountCell } from '@/components/money/amount-cell'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/format'
 import type { PendingPayment } from '@/lib/api-client'
-import type { BatchWithSeats } from '@/lib/api-client'
 
 export type TeacherFocus =
   | { kind: 'verify'; payment: PendingPayment; pendingCount: number }
-  | { kind: 'class_link'; batch: BatchWithSeats; missingCount: number }
   | { kind: 'at_risk'; count: number }
   | { kind: 'clear' }
 
@@ -27,7 +24,6 @@ interface TeacherFocusCardProps {
 export function resolveTeacherFocus(input: {
   pending: PendingPayment[]
   pendingTotal: number
-  batchesMissingLink: BatchWithSeats[]
   atRiskCount: number
 }): TeacherFocus {
   if (input.pending[0]) {
@@ -35,13 +31,6 @@ export function resolveTeacherFocus(input: {
       kind: 'verify',
       payment: input.pending[0],
       pendingCount: input.pendingTotal,
-    }
-  }
-  if (input.batchesMissingLink[0]) {
-    return {
-      kind: 'class_link',
-      batch: input.batchesMissingLink[0],
-      missingCount: input.batchesMissingLink.length,
     }
   }
   if (input.atRiskCount > 0) {
@@ -60,20 +49,19 @@ export function TeacherFocusCard({ focus }: TeacherFocusCardProps) {
             All clear
           </span>
           <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-            Nothing needs you right now
+            Nothing needs verification right now
           </h2>
           <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-            No payments waiting, class links are set, and no one is in
-            penalty on your batches. Check back when students submit
-            proof.
+            No manual payments waiting and no one is in penalty on your batches.
           </p>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
           <Button
+            variant="secondary"
             className="min-h-11 w-full sm:w-auto"
             render={<Link href="/teacher/batches" />}
           >
-            Browse batches
+            View batches
           </Button>
         </div>
       </div>
@@ -127,41 +115,7 @@ export function TeacherFocusCard({ focus }: TeacherFocusCardProps) {
             render={<Link href="/teacher/payments" />}
           >
             <ClipboardCheckIcon />
-            Open queue
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (focus.kind === 'class_link') {
-    return (
-      <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-primary-wash p-5 sm:p-6">
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-1 bg-primary"
-        />
-        <div className="space-y-3 pl-2">
-          <span className="text-xs font-medium tracking-wide text-primary-strong uppercase">
-            Classroom setup
-          </span>
-          <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-            Add a class link
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {focus.batch.name}
-            {focus.missingCount > 1
-              ? ` · ${focus.missingCount} batches missing a link`
-              : ' · students need a join URL'}
-          </p>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2 pl-2">
-          <Button
-            className="min-h-11 w-full sm:w-auto"
-            render={<Link href="/teacher/class-links" />}
-          >
-            <LinkIcon />
-            Update class links
+            Open verification queue
           </Button>
         </div>
       </div>
@@ -183,16 +137,16 @@ export function TeacherFocusCard({ focus }: TeacherFocusCardProps) {
           {focus.count} student{focus.count === 1 ? '' : 's'} in penalty
         </h2>
         <p className="text-sm text-muted-foreground">
-          On your assigned batches. Only an admin can reverse a penalty —
-          review the roster and keep verifying payments on time.
+          On your assigned batches. Only an admin can reverse a penalty.
         </p>
       </div>
       <div className="mt-6 flex flex-wrap gap-2 pl-2">
         <Button
+          variant="secondary"
           className="min-h-11 w-full sm:w-auto"
-          render={<Link href="/teacher/students?penalty=1" />}
+          render={<Link href="/teacher/batches" />}
         >
-          Review students
+          View batches
         </Button>
       </div>
     </div>

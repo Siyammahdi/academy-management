@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  ChevronDownIcon,
   LockIcon,
   ShieldCheckIcon,
   WalletIcon,
@@ -13,40 +12,45 @@ import { PolicyAcceptance } from '@/components/payments/policy-acceptance'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { payErrorMessage } from '@/lib/error-message'
 import { formatMoney } from '@/lib/format'
 import { en } from '@/lib/marketing/en'
-import {
-  payGateway,
-  payManual,
-  type GatewayProvider,
-} from '@/lib/api-client'
-import { cn } from '@/lib/utils'
+import { payGateway, payManual } from '@/lib/api-client'
 
 const DECIMAL_PATTERN = /^\d+(\.\d{1,2})?$/
 const HTTPS_URL_PATTERN = /^https:\/\/.+/i
+
+const MANUAL_METHODS = ['bKash', 'Nagad', 'Bank transfer', 'Cash'] as const
 
 export interface PaymentModalProps {
   isOpen: boolean
   onClose: () => void
   billingPeriodId: string
   periodLabel: string
-  /** Server-computed outstanding — never edited client-side for money math. */
+  /** Server-computed outstanding — locked to exact batch fee. */
   outstanding: string
   onSubmitted: () => void
-  /** Emphasize enrollment activation after payment. */
   purpose?: 'enrollment' | 'due'
 }
 
 type Mode = 'choose' | 'manual' | 'submitted'
-type OnlineChoice = 'paystation' | 'sslcommerz'
 
 /**
- * PAY-03 — creates a pending payment or starts a gateway session only.
- * Gateway webhook / confirm is the sole settlement path.
- * PayStation is the primary online option; SSLCommerz + manual are secondary.
+ * Payment dialog: SSLCommerz primary, manual payment secondary.
+ * Gateway webhook / confirm is the sole settlement path (PAY-03).
  */
-export function PaymentModal({
+export function PaymentModal(props: PaymentModalProps) {
+  if (!props.isOpen) return null
+  return (
+    <PaymentModalInner
+      key={`${props.billingPeriodId}-${props.outstanding}`}
+      {...props}
+    />
+  )
+}
+
+function PaymentModalInner({
   isOpen,
   onClose,
   billingPeriodId,
@@ -56,29 +60,13 @@ export function PaymentModal({
   purpose = 'due',
 }: PaymentModalProps) {
   const [mode, setMode] = useState<Mode>('choose')
-  const [onlineChoice, setOnlineChoice] = useState<OnlineChoice>('paystation')
-  const [showOtherOptions, setShowOtherOptions] = useState(false)
+  const [manualMethod, setManualMethod] = useState<string>('bKash')
   const [transactionReference, setTransactionReference] = useState('')
   const [proofUrl, setProofUrl] = useState('')
+  const [note, setNote] = useState('')
   const [policiesAccepted, setPoliciesAccepted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (!isOpen) return
-    setMode('choose')
-    setOnlineChoice('paystation')
-    setShowOtherOptions(false)
-    setTransactionReference('')
-    setProofUrl('')
-    setPoliciesAccepted(false)
-    setError(null)
-    setIsSubmitting(false)
-  }, [isOpen, billingPeriodId, outstanding])
-
-  function handleClose(): void {
-    onClose()
-  }
 
   function requirePolicies(): boolean {
     if (policiesAccepted) return true
@@ -86,18 +74,18 @@ export function PaymentModal({
     return false
   }
 
-  async function startOnline(provider: GatewayProvider): Promise<void> {
+  async function startOnline(): Promise<void> {
     if (!requirePolicies()) return
     setError(null)
     setIsSubmitting(true)
     try {
-      const { redirectUrl } = await payGateway(billingPeriodId, provider)
+      const { redirectUrl } = await payGateway(billingPeriodId, 'sslcommerz')
       window.location.href = redirectUrl
     } catch (err) {
       setError(
         payErrorMessage(
           err,
-          'Payment could not be started. Try again or contact an admin.',
+          'Online payment could not be started. Try again or use manual payment.',
         ),
       )
       setIsSubmitting(false)
@@ -129,8 +117,10 @@ export function PaymentModal({
     try {
       await payManual(billingPeriodId, {
         amount: outstanding,
+        manualMethod: manualMethod.trim() || undefined,
         transactionReference: transactionReference.trim(),
         proofUrl: proofUrl.trim(),
+        note: note.trim() || undefined,
       })
       setMode('submitted')
     } catch (err) {
@@ -145,14 +135,10 @@ export function PaymentModal({
     }
   }
 
-  function handleDone(): void {
-    onSubmitted()
-  }
-
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
+      onClose={onClose}
       title={purpose === 'enrollment' ? 'Complete enrollment payment' : 'Pay this due'}
     >
       <div className="flex flex-col gap-5">
@@ -163,15 +149,15 @@ export function PaymentModal({
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <LockIcon className="size-3.5 shrink-0" />
-            Amount is fixed to what you owe — it cannot be changed here.
+            Amount is fixed to the batch fee — it cannot be edited here.
           </p>
         </div>
 
         {purpose === 'enrollment' && mode === 'choose' ? (
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Pay now to activate your seat. Online payment unlocks class as soon
-            as the bank confirms — no teacher verification. Manual payment stays
-            pending until a teacher verifies your proof.
+            Online payment activates your enrollment once SSLCommerz confirms
+            it. Manual payment stays <strong>Pending</strong> until a teacher or
+            admin verifies your proof.
           </p>
         ) : null}
 
@@ -192,14 +178,10 @@ export function PaymentModal({
             <button
               type="button"
               onClick={() => {
-                setOnlineChoice('paystation')
-                void startOnline('paystation')
+                void startOnline()
               }}
               disabled={isSubmitting}
-              className={cn(
-                'flex min-h-16 items-start gap-3 rounded-xl bg-primary px-4 py-3.5 text-left text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background transition-opacity',
-                isSubmitting && onlineChoice === 'paystation' && 'opacity-70',
-              )}
+              className="flex min-h-16 items-start gap-3 rounded-xl bg-primary px-4 py-3.5 text-left text-primary-foreground transition-opacity disabled:opacity-70"
             >
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/15">
                 <ShieldCheckIcon className="size-5" />
@@ -207,82 +189,39 @@ export function PaymentModal({
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="block text-sm font-semibold">
-                    {isSubmitting && onlineChoice === 'paystation'
-                      ? 'Opening PayStation…'
-                      : 'Pay with PayStation'}
+                    {isSubmitting ? 'Opening SSLCommerz…' : 'Pay online (SSLCommerz)'}
                   </span>
                   <span className="rounded-md bg-primary-foreground/15 px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase">
-                    Recommended
+                    Primary
                   </span>
                 </span>
                 <span className="mt-1 block text-xs text-primary-foreground/80">
-                  Card &amp; mobile banking · unlocks after bank confirm
+                  Card, bKash, Nagad &amp; net banking · automatic confirmation
                 </span>
               </span>
             </button>
 
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setShowOtherOptions((open) => !open)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <span>Other payment options</span>
-                <ChevronDownIcon
-                  className={cn(
-                    'size-4 transition-transform',
-                    showOtherOptions && 'rotate-180',
-                  )}
-                />
-              </button>
-
-              {showOtherOptions ? (
-                <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOnlineChoice('sslcommerz')
-                      void startOnline('sslcommerz')
-                    }}
-                    disabled={isSubmitting}
-                    className="flex min-h-12 items-start gap-3 rounded-xl bg-muted/60 px-3.5 py-2.5 text-left transition-colors hover:bg-muted"
-                  >
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary-strong">
-                      <ShieldCheckIcon className="size-3.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-foreground">
-                        {isSubmitting && onlineChoice === 'sslcommerz'
-                          ? 'Opening SSLCommerz…'
-                          : 'Pay with SSLCommerz'}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Alternate online checkout
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMode('manual')}
-                    disabled={isSubmitting}
-                    className="flex min-h-12 items-start gap-3 rounded-xl bg-muted/60 px-3.5 py-2.5 text-left transition-colors hover:bg-muted"
-                  >
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-pending/15 text-status-pending">
-                      <WalletIcon className="size-3.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-foreground">
-                        Pay manually
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        bKash / bank transfer · needs reference + proof
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('manual')
+                setError(null)
+              }}
+              disabled={isSubmitting}
+              className="flex min-h-14 items-start gap-3 rounded-xl bg-muted/60 px-4 py-3 text-left transition-colors hover:bg-muted"
+            >
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-status-pending/15 text-status-pending">
+                <WalletIcon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-foreground">
+                  Manual payment (fallback)
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  bKash / Nagad / bank transfer · requires reference + proof link
+                </span>
+              </span>
+            </button>
           </div>
         ) : null}
 
@@ -292,14 +231,35 @@ export function PaymentModal({
             className="flex flex-col gap-4"
             noValidate
           >
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Payment method
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {MANUAL_METHODS.map((item) => (
+                  <Button
+                    key={item}
+                    type="button"
+                    size="sm"
+                    variant={manualMethod === item ? 'default' : 'outline'}
+                    className="min-h-10"
+                    onClick={() => setManualMethod(item)}
+                  >
+                    {item}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
             <div className="rounded-xl bg-muted/50 px-4 py-3">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Amount due
+                Amount
               </p>
               <p className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground">
                 {formatMoney(outstanding)}
               </p>
             </div>
+
             <Input
               label="Transaction reference"
               required
@@ -309,7 +269,7 @@ export function PaymentModal({
               onChange={(e) => setTransactionReference(e.target.value)}
             />
             <Input
-              label="Proof link (https)"
+              label="Proof URL (https)"
               type="url"
               required
               autoComplete="off"
@@ -317,12 +277,19 @@ export function PaymentModal({
               value={proofUrl}
               onChange={(e) => setProofUrl(e.target.value)}
             />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Upload your receipt to Drive, Dropbox, or similar and paste the
-              share link. Only https links are accepted. A teacher verifies
-              before your enrollment or period updates.
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Note (optional)
+              </label>
+              <Textarea
+                rows={2}
+                placeholder="Any extra detail for the verifier"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4">
               <Button
                 type="button"
                 variant="secondary"
@@ -350,15 +317,15 @@ export function PaymentModal({
           <div className="flex flex-col gap-4">
             <div className="rounded-xl bg-status-pending-bg px-4 py-4">
               <p className="font-heading text-base font-semibold text-foreground">
-                Payment submitted
+                Submitted · Pending verification
               </p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {purpose === 'enrollment'
-                  ? 'Your seat is reserved. Classroom tools unlock after a teacher verifies this payment — or pay online next time for instant activation.'
-                  : 'This due stays pending until a teacher verifies your proof.'}
+                  ? 'Your enrollment remains Pending until a teacher or admin verifies this payment.'
+                  : 'This due remains Pending until a teacher or admin verifies your proof.'}
               </p>
             </div>
-            <Button className="min-h-11 self-start" onClick={handleDone}>
+            <Button className="min-h-11 self-start" onClick={onSubmitted}>
               Done
             </Button>
           </div>

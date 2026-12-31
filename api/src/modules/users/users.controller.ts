@@ -28,6 +28,7 @@ import {
   UsersService,
   UserSummary,
 } from './users.service'
+import type { Paginated } from '../../common/utils/pagination'
 
 @Controller('users')
 @Roles('admin')
@@ -43,12 +44,38 @@ export class UsersController {
     return this.usersService.list({ role, q })
   }
 
+  @Get('paginated')
+  listPaginated(
+    @Query('role') role?: string,
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<Paginated<UserSummary>> {
+    return this.usersService.listPaginated({ role, q, page, limit })
+  }
+
   @Post()
   create(
     @Body() dto: CreateUserDto,
     @CurrentUser() actor: AuthUser,
   ): Promise<UserSummary> {
     return this.usersService.create(dto, actor)
+  }
+
+  @Post(':id/verify-email')
+  verifyEmail(
+    @Param('id') userId: string,
+    @CurrentUser() actor: AuthUser,
+  ): Promise<UserSummary> {
+    return this.usersService.verifyEmailByAdmin(userId, actor)
+  }
+
+  @Post(':id/resend-access')
+  resendAccess(
+    @Param('id') userId: string,
+    @CurrentUser() actor: AuthUser,
+  ): Promise<{ mode: 'verification' | 'reset'; message: string }> {
+    return this.usersService.resendAccessByAdmin(userId, actor)
   }
 
   @Get(':id')

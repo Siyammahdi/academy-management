@@ -23,6 +23,10 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/error-message'
+import {
+  formatAuditAction,
+  formatAuditTarget,
+} from '@/lib/audit-labels'
 import { formatDate } from '@/lib/format'
 import {
   downloadReportsExport,
@@ -923,9 +927,9 @@ function AuditPanel({
               key={log.id}
               className="rounded-lg bg-background/80 px-4 py-3"
             >
-              <p className="font-medium">{log.action}</p>
+              <p className="font-medium">{formatAuditAction(log.action)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {formatDate(log.createdAt)} · {log.targetType} ·{' '}
+                {formatDate(log.createdAt)} · {formatAuditTarget(log.targetType)} ·{' '}
                 <span className="font-mono">{log.targetId.slice(0, 10)}…</span>
               </p>
             </div>

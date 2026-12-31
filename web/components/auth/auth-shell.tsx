@@ -35,8 +35,8 @@ const HIGHLIGHTS = [
     iconTone: 'bg-status-pending/15',
   },
   {
-    label: 'Class',
-    hint: 'Links & HW',
+    label: 'Records',
+    hint: 'Payment history',
     icon: BookOpenIcon,
     tone: 'bg-status-paid-bg text-status-paid',
     iconTone: 'bg-status-paid/15',

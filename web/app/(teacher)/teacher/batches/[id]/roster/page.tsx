@@ -69,17 +69,26 @@ export default function TeacherBatchRosterPage() {
 
   useEffect(() => {
     let cancelled = false
-    load().catch(() => {
-      if (!cancelled) {
-        setError(
-          'This batch could not be loaded. You may not be assigned to it.',
-        )
-      }
-    })
+    Promise.all([getBatch(batchId), getRoster(batchId)])
+      .then(async ([loadedBatch, loadedRoster]) => {
+        if (cancelled) return
+        const loadedCourse = await getCourse(loadedBatch.courseId)
+        if (cancelled) return
+        setBatch(loadedBatch)
+        setCourse(loadedCourse)
+        setRoster(loadedRoster)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError(
+            'This batch could not be loaded. You may not be assigned to it.',
+          )
+        }
+      })
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batchId])
 
   const counts = useMemo(() => {

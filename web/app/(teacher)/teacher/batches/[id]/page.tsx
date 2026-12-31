@@ -6,8 +6,6 @@ import { useParams } from 'next/navigation'
 import {
   AlertTriangleIcon,
   ClipboardCheckIcon,
-  LinkIcon,
-  NotebookPenIcon,
   UsersIcon,
 } from 'lucide-react'
 
@@ -19,14 +17,11 @@ import {
   getBatch,
   getCourse,
   getRoster,
-  listBatchHomework,
   type BatchWithSeats,
   type Course,
-  type Homework,
   type RosterEntry,
 } from '@/lib/api-client'
 import { formatDate } from '@/lib/format'
-import { isDueToday, isPastDue } from '@/lib/homework-status'
 
 /**
  * Teacher batch workspace — Overview
@@ -39,23 +34,20 @@ export default function TeacherBatchOverviewPage() {
   const [batch, setBatch] = useState<BatchWithSeats | null>(null)
   const [course, setCourse] = useState<Course | null>(null)
   const [roster, setRoster] = useState<RosterEntry[] | null>(null)
-  const [homework, setHomework] = useState<Homework[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function load(): Promise<void> {
     setBusy(true)
     try {
-      const [loadedBatch, loadedRoster, loadedHomework] = await Promise.all([
+      const [loadedBatch, loadedRoster] = await Promise.all([
         getBatch(batchId),
         getRoster(batchId),
-        listBatchHomework(batchId).catch(() => [] as Homework[]),
       ])
       const loadedCourse = await getCourse(loadedBatch.courseId)
       setBatch(loadedBatch)
       setCourse(loadedCourse)
       setRoster(loadedRoster)
-      setHomework(loadedHomework)
       setError(null)
     } catch {
       setError(
@@ -68,17 +60,26 @@ export default function TeacherBatchOverviewPage() {
 
   useEffect(() => {
     let cancelled = false
-    load().catch(() => {
-      if (!cancelled) {
-        setError(
-          'This batch could not be loaded. You may not be assigned to it.',
-        )
-      }
-    })
+    Promise.all([getBatch(batchId), getRoster(batchId)])
+      .then(async ([loadedBatch, loadedRoster]) => {
+        if (cancelled) return
+        const loadedCourse = await getCourse(loadedBatch.courseId)
+        if (cancelled) return
+        setBatch(loadedBatch)
+        setCourse(loadedCourse)
+        setRoster(loadedRoster)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError(
+            'This batch could not be loaded. You may not be assigned to it.',
+          )
+        }
+      })
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on batch change only
   }, [batchId])
 
   const counts = useMemo(() => {
@@ -91,10 +92,6 @@ export default function TeacherBatchOverviewPage() {
     }
   }, [roster])
 
-  const dueToday =
-    homework?.filter((hw) => isDueToday(hw.dueDate)).length ?? 0
-  const overdue =
-    homework?.filter((hw) => isPastDue(hw.dueDate)).length ?? 0
   const recentEnrollments = useMemo(() => {
     if (!roster) return []
     return [...roster]
@@ -116,25 +113,13 @@ export default function TeacherBatchOverviewPage() {
         }}
         actions={
           batch ? (
-            <>
-              <Button
-                className="min-h-11"
-                render={
-                  <Link href={`/teacher/batches/${batchId}/classroom`} />
-                }
-              >
-                <LinkIcon />
-                Classroom
-              </Button>
-              <Button
-                variant="secondary"
-                className="min-h-11"
-                render={<Link href={`/teacher/batches/${batchId}/roster`} />}
-              >
-                <UsersIcon />
-                Roster
-              </Button>
-            </>
+            <Button
+              className="min-h-11"
+              render={<Link href={`/teacher/batches/${batchId}/roster`} />}
+            >
+              <UsersIcon />
+              Open roster
+            </Button>
           ) : null
         }
       />
@@ -148,72 +133,30 @@ export default function TeacherBatchOverviewPage() {
 
       {batch ? (
         <>
-          {!batch.classLink || counts.penalty > 0 || dueToday > 0 ? (
-            <div className="flex flex-col gap-2">
-              {!batch.classLink ? (
-                <AttentionRow
-                  tone="pending"
-                  title="Class link missing"
-                  body="Students cannot join until you set a join URL."
-                  href={`/teacher/batches/${batchId}/classroom`}
-                  action="Set link"
-                  icon={LinkIcon}
-                />
-              ) : null}
-              {counts.penalty > 0 ? (
-                <AttentionRow
-                  tone="overdue"
-                  title={`${counts.penalty} student${counts.penalty === 1 ? '' : 's'} in penalty`}
-                  body="Review the roster. Only an admin can reverse a penalty."
-                  href={`/teacher/batches/${batchId}/roster`}
-                  action="Open roster"
-                  icon={AlertTriangleIcon}
-                />
-              ) : null}
-              {dueToday > 0 ? (
-                <AttentionRow
-                  tone="pending"
-                  title={`${dueToday} homework due today`}
-                  body={
-                    overdue > 0
-                      ? `${overdue} also past due on this batch.`
-                      : 'Check descriptions and keep students informed.'
-                  }
-                  href={`/teacher/batches/${batchId}/classroom`}
-                  action="Open classroom"
-                  icon={NotebookPenIcon}
-                />
-              ) : null}
+          {counts.penalty > 0 ? (
+            <div className="flex flex-col gap-3 rounded-xl bg-status-overdue-bg p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-status-overdue/15 text-status-overdue">
+                  <AlertTriangleIcon className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-heading text-sm font-semibold text-foreground">
+                    {counts.penalty} student{counts.penalty === 1 ? '' : 's'} in penalty
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Review the roster. Only an admin can reverse a penalty.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="secondary"
+                className="min-h-11 shrink-0"
+                render={<Link href={`/teacher/batches/${batchId}/roster`} />}
+              >
+                Open roster
+              </Button>
             </div>
           ) : null}
-
-          <section className="min-w-0 space-y-3">
-            <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-              Quick actions
-            </h2>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <QuickAction
-                href={`/teacher/batches/${batchId}/classroom`}
-                label="Update class link"
-                icon={LinkIcon}
-              />
-              <QuickAction
-                href={`/teacher/batches/${batchId}/classroom`}
-                label="Publish homework"
-                icon={NotebookPenIcon}
-              />
-              <QuickAction
-                href={`/teacher/batches/${batchId}/roster`}
-                label="View students"
-                icon={UsersIcon}
-              />
-              <QuickAction
-                href="/teacher/payments"
-                label="Verify payments"
-                icon={ClipboardCheckIcon}
-              />
-            </div>
-          </section>
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             <section className="rounded-xl bg-muted/50 p-5">
@@ -255,9 +198,16 @@ export default function TeacherBatchOverviewPage() {
                 />
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                You can review students here. Adding or withdrawing enrollments
-                stays with admin.
+                Adding or withdrawing enrollments stays with admin.
               </p>
+              <Button
+                variant="secondary"
+                className="mt-4 min-h-11"
+                render={<Link href="/teacher/payments" />}
+              >
+                <ClipboardCheckIcon />
+                Verify payments
+              </Button>
             </section>
           </div>
 
@@ -317,7 +267,13 @@ export default function TeacherBatchOverviewPage() {
                               ? 'pending'
                               : 'neutral'
                         }
-                        label={entry.enrollmentStatus}
+                        label={
+                          entry.enrollmentStatus === 'active'
+                            ? 'Active'
+                            : entry.enrollmentStatus === 'pending'
+                              ? 'Pending'
+                              : 'Withdrawn'
+                        }
                       />
                       {entry.inPenalty ? (
                         <StatusBadge tone="overdue" label="Penalty" />
@@ -389,74 +345,6 @@ function Stat({
       >
         {value}
       </p>
-    </div>
-  )
-}
-
-function QuickAction({
-  href,
-  label,
-  icon: Icon,
-}: {
-  href: string
-  label: string
-  icon: typeof LinkIcon
-}) {
-  return (
-    <Button
-      variant="secondary"
-      className="min-h-11 justify-start"
-      render={<Link href={href} />}
-    >
-      <Icon />
-      {label}
-    </Button>
-  )
-}
-
-function AttentionRow({
-  tone,
-  title,
-  body,
-  href,
-  action,
-  icon: Icon,
-}: {
-  tone: 'pending' | 'overdue'
-  title: string
-  body: string
-  href: string
-  action: string
-  icon: typeof LinkIcon
-}) {
-  return (
-    <div
-      className={
-        tone === 'overdue'
-          ? 'flex flex-col gap-3 rounded-xl bg-status-overdue-bg p-4 sm:flex-row sm:items-center sm:justify-between'
-          : 'flex flex-col gap-3 rounded-xl bg-status-pending-bg p-4 sm:flex-row sm:items-center sm:justify-between'
-      }
-    >
-      <div className="flex min-w-0 items-start gap-3">
-        <span
-          className={
-            tone === 'overdue'
-              ? 'flex size-9 shrink-0 items-center justify-center rounded-lg bg-status-overdue/15 text-status-overdue'
-              : 'flex size-9 shrink-0 items-center justify-center rounded-lg bg-status-pending/15 text-status-pending'
-          }
-        >
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-heading text-sm font-semibold text-foreground">
-            {title}
-          </p>
-          <p className="text-sm text-muted-foreground">{body}</p>
-        </div>
-      </div>
-      <Button className="min-h-11 shrink-0" render={<Link href={href} />}>
-        {action}
-      </Button>
     </div>
   )
 }

@@ -19,6 +19,11 @@ import {
   buildPaginatedResult,
   resolvePagination,
 } from '../../common/utils/pagination';
+import {
+  batchStatusWhere,
+  deriveBatchStatus,
+  withDerivedBatchStatus,
+} from '../../common/utils/batch-status';
 
 export interface BatchTeacherSummary {
   userId: string;
@@ -98,17 +103,18 @@ export class BatchesService {
     const { page, limit, skip, take } = resolvePagination(query);
     const where: Prisma.BatchWhereInput = {};
 
+    const now = new Date();
     if (query.status !== undefined) {
       if (!isBatchStatus(query.status)) {
         throw new BadRequestException(`Invalid status filter: ${query.status}`);
       }
-      where.status = query.status;
+      Object.assign(where, batchStatusWhere(query.status, now));
     }
     if (query.courseId !== undefined) {
       where.courseId = query.courseId;
     }
     if (query.open === true || query.open === 'true') {
-      Object.assign(where, openEnrollmentWindowWhere());
+      Object.assign(where, openEnrollmentWindowWhere(now));
     }
 
     const openOnly = query.open === true || query.open === 'true';
@@ -123,7 +129,12 @@ export class BatchesService {
       }),
       this.prisma.batch.count({ where }),
     ]);
-    return buildPaginatedResult(data, total, page, limit);
+    return buildPaginatedResult(
+      data.map((b) => withDerivedBatchStatus(b, now)),
+      total,
+      page,
+      limit,
+    );
   }
 
   async getById(id: string): Promise<BatchWithSeats> {
@@ -147,7 +158,7 @@ export class BatchesService {
 
     const { teachers, ...rest } = batch;
     return {
-      ...rest,
+      ...withDerivedBatchStatus(rest),
       seatsRemaining: Math.max(0, batch.capacity - activeCount),
       teachers: teachers.map((m) => ({
         userId: m.userId,
@@ -187,7 +198,7 @@ export class BatchesService {
     const countByBatch = new Map(counts.map((c) => [c.batchId, c._count]));
 
     return batches.map(({ teachers, ...batch }) => ({
-      ...batch,
+      ...withDerivedBatchStatus(batch),
       seatsRemaining: Math.max(
         0,
         batch.capacity - (countByBatch.get(batch.id) ?? 0),
@@ -216,7 +227,6 @@ export class BatchesService {
 
   async create(dto: CreateBatchDto, actor: AuthUser): Promise<Batch> {
     this.assertWindowOrdering(dto.enrollmentOpensAt, dto.enrollmentClosesAt);
-    this.assertDueDayOrdering(dto.dueDayStart ?? 1, dto.dueDayEnd ?? 5);
 
     return this.prisma.$transaction(async (tx) => {
       const course = await tx.course.findUnique({
@@ -226,20 +236,47 @@ export class BatchesService {
         throw new NotFoundException('Not found');
       }
 
+      const settings = await tx.academySettings.findUnique({
+        where: { id: 1 },
+      });
+      const dueDayStart = dto.dueDayStart ?? settings?.defaultDueDayStart ?? 1;
+      const dueDayEnd = dto.dueDayEnd ?? settings?.defaultDueDayEnd ?? 5;
+      this.assertDueDayOrdering(dueDayStart, dueDayEnd);
+
+      const enrollmentFee =
+        dto.enrollmentFee !== undefined
+          ? new Prisma.Decimal(dto.enrollmentFee)
+          : course.enrollmentFee;
+      const monthlyFee =
+        dto.monthlyFee !== undefined
+          ? new Prisma.Decimal(dto.monthlyFee)
+          : course.monthlyFee;
+
+      const courseStartDate = new Date(dto.courseStartDate);
+      const enrollmentOpensAt = new Date(dto.enrollmentOpensAt);
+      const enrollmentClosesAt = new Date(dto.enrollmentClosesAt);
+      const derivedStatus = deriveBatchStatus({
+        status: BatchStatus.upcoming,
+        courseStartDate,
+        enrollmentOpensAt,
+        enrollmentClosesAt,
+      });
+
       const batch = await tx.batch.create({
         data: {
           courseId: dto.courseId,
           name: dto.name,
-          // FEE-02 — snapshot, never re-read from Course after this point
-          enrollmentFee: course.enrollmentFee,
-          monthlyFee: course.monthlyFee,
-          entryDiscountPercent: dto.entryDiscountPercent,
+          // Default copied from Course template; Advanced override allowed.
+          enrollmentFee,
+          monthlyFee,
+          entryDiscountPercent: dto.entryDiscountPercent ?? 0,
           capacity: dto.capacity,
-          courseStartDate: new Date(dto.courseStartDate),
-          enrollmentOpensAt: new Date(dto.enrollmentOpensAt),
-          enrollmentClosesAt: new Date(dto.enrollmentClosesAt),
-          dueDayStart: dto.dueDayStart,
-          dueDayEnd: dto.dueDayEnd,
+          courseStartDate,
+          enrollmentOpensAt,
+          enrollmentClosesAt,
+          dueDayStart,
+          dueDayEnd,
+          status: derivedStatus,
         },
       });
 
@@ -254,7 +291,7 @@ export class BatchesService {
         tx,
       );
 
-      return batch;
+      return withDerivedBatchStatus(batch);
     });
   }
 
@@ -276,21 +313,41 @@ export class BatchesService {
     const dueDayEnd = dto.dueDayEnd ?? existing.dueDayEnd;
     this.assertDueDayOrdering(dueDayStart, dueDayEnd);
 
-    return this.prisma.batch.update({
+    const courseStartDate = dto.courseStartDate
+      ? new Date(dto.courseStartDate)
+      : existing.courseStartDate;
+
+    const updated = await this.prisma.batch.update({
       where: { id },
       data: {
         name: dto.name,
         capacity: dto.capacity,
+        enrollmentFee:
+          dto.enrollmentFee !== undefined
+            ? new Prisma.Decimal(dto.enrollmentFee)
+            : undefined,
+        monthlyFee:
+          dto.monthlyFee !== undefined
+            ? new Prisma.Decimal(dto.monthlyFee)
+            : undefined,
         entryDiscountPercent: dto.entryDiscountPercent,
-        courseStartDate: dto.courseStartDate
-          ? new Date(dto.courseStartDate)
-          : undefined,
+        courseStartDate: dto.courseStartDate ? courseStartDate : undefined,
         enrollmentOpensAt: dto.enrollmentOpensAt ? opensAt : undefined,
         enrollmentClosesAt: dto.enrollmentClosesAt ? closesAt : undefined,
         dueDayStart: dto.dueDayStart,
         dueDayEnd: dto.dueDayEnd,
+        status:
+          existing.status === BatchStatus.completed
+            ? BatchStatus.completed
+            : deriveBatchStatus({
+                status: existing.status,
+                courseStartDate,
+                enrollmentOpensAt: opensAt,
+                enrollmentClosesAt: closesAt,
+              }),
       },
     });
+    return withDerivedBatchStatus(updated);
   }
 
   async changeStatus(
@@ -298,6 +355,12 @@ export class BatchesService {
     dto: ChangeBatchStatusDto,
     actor: AuthUser,
   ): Promise<Batch> {
+    if (dto.status !== BatchStatus.completed) {
+      throw new BadRequestException(
+        'Upcoming, Enrolling, and Running are derived automatically from batch dates. Only Completed can be confirmed manually.',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.batch.findUnique({ where: { id } });
       if (!before) {
@@ -308,7 +371,7 @@ export class BatchesService {
       // enforced by the generation job reading this status, not here.
       const after = await tx.batch.update({
         where: { id },
-        data: { status: dto.status },
+        data: { status: BatchStatus.completed },
       });
 
       await this.audit.record(
@@ -318,7 +381,7 @@ export class BatchesService {
           targetType: 'Batch',
           targetId: id,
           details: {
-            before: { status: before.status },
+            before: { status: deriveBatchStatus(before) },
             after: { status: after.status },
           },
         },

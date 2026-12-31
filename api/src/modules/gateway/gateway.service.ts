@@ -1,6 +1,6 @@
 /**
  * Backward-compatible re-exports. Prefer importing from
- * `sslcommerz.gateway`, `paystation.gateway`, or `payment-gateway`.
+ * `sslcommerz.gateway` or `payment-gateway`.
  */
 export {
   SslcommerzGatewayService,
@@ -8,7 +8,6 @@ export {
   computeVerifySign,
   type SslcommerzWebhookPayload,
 } from './sslcommerz.gateway';
-export { PaystationGatewayService } from './paystation.gateway';
 export { GatewayRegistry } from './gateway.registry';
 export {
   DEFAULT_GATEWAY_PROVIDER,

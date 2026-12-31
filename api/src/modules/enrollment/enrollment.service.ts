@@ -52,6 +52,7 @@ export interface EnrollResult {
     amountOwed: Prisma.Decimal;
     dueDate: Date;
   };
+  generatedPeriodCount?: number;
 }
 
 export type EnrollmentWithBatch = Enrollment & {
@@ -368,10 +369,54 @@ export class EnrollmentService {
             },
           });
 
+          // Late joiner auto-calculation: generate elapsed monthly periods
+          // from the batch start month through the current Asia/Dhaka month.
+          let generatedPeriodCount = 1;
+          if (params.skipWindowCheck) {
+            const course = await tx.course.findUnique({
+              where: { id: locked.courseId },
+              select: { billingType: true },
+            });
+            if (course?.billingType === 'monthly') {
+              const currentMonth = firstDayOfDhakaMonth(new Date());
+              let cursorYear = periodMonth.getUTCFullYear();
+              let cursorMonth = periodMonth.getUTCMonth() + 1;
+              while (true) {
+                if (cursorMonth > 11) {
+                  cursorMonth = 0;
+                  cursorYear += 1;
+                }
+                const nextMonth = new Date(Date.UTC(cursorYear, cursorMonth, 1));
+                if (nextMonth.getTime() > currentMonth.getTime()) {
+                  break;
+                }
+                await tx.billingPeriod.upsert({
+                  where: {
+                    enrollmentId_periodMonth: {
+                      enrollmentId: enrollment.id,
+                      periodMonth: nextMonth,
+                    },
+                  },
+                  update: {},
+                  create: {
+                    enrollmentId: enrollment.id,
+                    periodMonth: nextMonth,
+                    amountOwed: locked.monthlyFee,
+                    dueDate: derivePeriodDueDate(nextMonth, locked.dueDayEnd),
+                  },
+                });
+                generatedPeriodCount += 1;
+                cursorMonth += 1;
+              }
+            }
+          }
+
           await this.audit.record(
             {
               actorUserId,
-              action: 'enrollment_created',
+              action: params.skipWindowCheck
+                ? 'late_joiner_added'
+                : 'enrollment_created',
               targetType: 'Enrollment',
               targetId: enrollment.id,
               details: {
@@ -379,6 +424,7 @@ export class EnrollmentService {
                 batchId: params.batchId,
                 lateJoiner: params.skipWindowCheck,
                 firstPeriodAmountOwed: formatMoney(amountOwed),
+                generatedPeriodCount,
               },
             },
             tx,
@@ -392,6 +438,7 @@ export class EnrollmentService {
               amountOwed: firstPeriod.amountOwed,
               dueDate: firstPeriod.dueDate,
             },
+            generatedPeriodCount,
           };
         },
         { isolationLevel: 'Serializable' },

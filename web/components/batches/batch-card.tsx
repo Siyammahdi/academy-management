@@ -88,7 +88,7 @@ function CapacityBar({
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">Seats</span>
+        <span className="text-muted-foreground">Seats (active + pending)</span>
         <span
           className={cn(
             'tabular-nums font-medium',
@@ -156,11 +156,11 @@ export function BatchCard({
           updatedAt={course.updatedAt}
           className="aspect-video w-full"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/55 to-transparent px-3 pt-10 pb-3">
+        <div className="pointer-events-none absolute top-3 right-3">
           <StatusBadge
             tone={BATCH_STATUS_TONE[status]}
             label={BATCH_STATUS_LABEL[status]}
-            className="pointer-events-auto bg-background/95"
+            className="pointer-events-auto bg-background/95 shadow-sm"
           />
         </div>
       </div>

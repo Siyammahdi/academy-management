@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
 export interface ModalProps {
@@ -70,7 +69,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -82,22 +81,24 @@ export function Modal({
         onKeyDown={handleKeyDown}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          'flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 rounded-t-xl bg-background p-5 sm:rounded-xl sm:p-6',
+          'flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-background shadow-xl sm:rounded-2xl',
           className,
         )}
       >
-        <h2
-          id={titleId}
-          className="font-heading text-lg font-semibold tracking-tight text-foreground"
-        >
-          {title}
-        </h2>
-        <ScrollArea className="min-h-0 max-h-[min(60dvh,28rem)] pr-1">
-          <div className="pr-2">{children}</div>
-        </ScrollArea>
+        <div className="relative z-10 shrink-0 border-b border-border/60 bg-background px-5 py-4 sm:px-6">
+          <h2
+            id={titleId}
+            className="font-heading text-lg font-semibold tracking-tight text-foreground"
+          >
+            {title}
+          </h2>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] sm:px-6 sm:py-5">
+          {children}
+        </div>
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4">
-            {footer}
+          <div className="relative z-10 shrink-0 border-t border-border/60 bg-background px-5 py-3.5 sm:px-6 sm:py-4">
+            <div className="flex flex-wrap justify-end gap-2">{footer}</div>
           </div>
         ) : null}
       </div>

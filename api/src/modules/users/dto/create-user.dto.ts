@@ -1,9 +1,10 @@
 import {
-  ArrayMinSize,
   IsArray,
+  ArrayMinSize,
   IsEmail,
   IsIn,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MinLength,
   ValidateIf,
@@ -26,6 +27,7 @@ export class CreateUserDto {
   roles: RoleName[]
 
   // Required when granting the student role (creates ANA profile).
+  // Accepted for teacher/admin as well.
   @ValidateIf((dto: CreateUserDto) => dto.roles?.includes('student'))
   @IsString()
   @IsNotEmpty()
@@ -35,4 +37,12 @@ export class CreateUserDto {
   @IsString()
   @IsNotEmpty()
   phone?: string
+
+  @IsOptional()
+  @IsString()
+  guardianName?: string
+
+  @IsOptional()
+  @IsString()
+  guardianPhone?: string
 }

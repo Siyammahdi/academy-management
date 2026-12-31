@@ -44,7 +44,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const syncAvatar = useCallback(
     async (next: AuthUser | null) => {
       revokeAvatarUrl()
-      if (!next) return
+      if (!next || !next.hasAvatar) return
       const url = await fetchProfileAvatarObjectUrl()
       if (url) {
         avatarObjectUrlRef.current = url

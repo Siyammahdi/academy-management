@@ -5,5 +5,5 @@ import { GATEWAY_PROVIDERS } from '../../gateway/payment-gateway';
 export class PayGatewayDto {
   @IsOptional()
   @IsIn([...GATEWAY_PROVIDERS])
-  provider?: 'paystation' | 'sslcommerz';
+  provider?: 'sslcommerz';
 }

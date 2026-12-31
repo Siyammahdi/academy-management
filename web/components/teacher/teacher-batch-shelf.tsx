@@ -1,4 +1,5 @@
 import { BatchCard } from '@/components/batches/batch-card'
+import { deriveBatchStatus } from '@/lib/batch-status'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { BatchWithSeats, Course } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
@@ -19,8 +20,7 @@ export function TeacherBatchShelf({
           No batches assigned
         </p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          Ask an admin to assign you to a batch. Once assigned, roster and
-          classroom tools appear here.
+          Ask an admin to assign you to a batch. Assigned batches will appear here.
         </p>
       </div>
     )
@@ -33,7 +33,7 @@ export function TeacherBatchShelf({
         key={batch.id}
         courseId={batch.courseId}
         name={batch.name}
-        status={batch.status}
+        status={deriveBatchStatus(batch)}
         capacity={batch.capacity}
         courseStartDate={batch.courseStartDate}
         seatsRemaining={batch.seatsRemaining}
@@ -43,15 +43,11 @@ export function TeacherBatchShelf({
           updatedAt: course?.updatedAt,
         }}
         workspaceHref={`/teacher/batches/${batch.id}`}
-        facts={[batch.classLink ? 'Class link set' : 'No class link']}
+        facts={[]}
         secondaryActions={[
           {
             label: 'Roster',
             href: `/teacher/batches/${batch.id}/roster`,
-          },
-          {
-            label: 'Classroom',
-            href: `/teacher/batches/${batch.id}/classroom`,
           },
         ]}
         className="w-72 max-w-full shrink-0 snap-center md:w-auto md:max-w-none"

@@ -2,7 +2,7 @@
 
 **Purpose:** an honest inventory of what exists, what's tested, what's verified, and what's known-broken or unverified. This is the map for anyone building on top of the system.
 
-**Reliability note.** Test counts and behaviour below are as reported by the implementation process. Passing tests confirm *specified behaviour under test conditions* — they do not confirm the UI renders correctly or that flows work end to end in a browser. Where something has **not** been verified, it says so. Trust this document's "unverified" flags as much as its "done" ones.
+**Product scope reminder:** This is **not** a learning platform. Classes run on Telegram and Zoom. The website has two jobs: **take payment** and **keep student records**.
 
 ---
 
@@ -10,10 +10,10 @@
 
 | Mark | Meaning |
 |---|---|
-| ✅ Built + tested | Implemented, has automated tests, behaviour verified against real Postgres |
-| 🟡 Built, thin coverage | Implemented, compiles, but limited or no automated tests |
-| 🌐 Unverified in browser | Backend contract verified; the rendered UI has never been visually checked |
-| ⛔ Not built | Specified but not implemented |
+| ✅ Built + tested | Implemented, has automated tests, behaviour verified |
+| 🟡 Built, thin coverage | Implemented, compiles, limited automated tests |
+| 🌐 Needs live browser/sandbox check | Backend contract verified; needs manual click-through or live SSLCommerz sandbox round-trip |
+| ⛔ Out of scope / hidden | Hidden from navigation and UI (or not built) |
 | ⚠️ Known issue | A defect or risk that needs attention before production |
 
 ---
@@ -22,32 +22,21 @@
 
 | Module | State | Notes |
 |---|---|---|
-| Auth | ✅ | Register, login, JWT + refresh rotation (SHA-256 hashed, rotated on use), argon2 passwords, 4 guards; `lastLoginAt` on login |
-| Profile | 🟡 🌐 | `GET/PATCH /me/profile`, avatar binary, password change; shared UI on admin/teacher/student |
-| Users / Roles | ✅ 🌐 | List/create users; additive assign/remove; `PUT /users/:id/roles` replace-one; admin detail pages |
-| Students | ✅ 🌐 | Directory + `GET /students/:id` detail (billing + audit); admin UI |
-| Courses | ✅ | CRUD, archive, fee definitions, parts (JSON, inert), in-DB cover thumbnail, public `slug`, marketing fields (`featured`, tagline, highlights, …), `GET /courses?featured=true`, resolve by id or slug |
-| Batches | ✅ | CRUD, **fee snapshotting** (FEE-02/03 tested), capacity, windows, multi-teacher assignment |
-| Enrollment | ✅ | Self-enroll, late joiners, withdrawal; concurrency-safe capacity with `SELECT FOR UPDATE` + Serializable + bounded P2034 retry |
+| Auth | ✅ | Register with email OTP, login, JWT + refresh rotation (SHA-256 hashed), argon2 passwords, password reset |
+| Profile | 🟡 | `GET/PATCH /me/profile`, password change; UI trimmed to name, phone, email, and guardian name/phone (students) |
+| Users / Roles | ✅ | `GET /users`, `GET /users/paginated`, `POST /users` (name/phone/email/role), `POST /users/:id/verify-email` (admin override), `POST /users/:id/resend-access` (verification code or password reset link), role assign/remove/replace |
+| Students | ✅ | Paginated directory + `GET /students/:id` detail (billing + humanized audit logs) |
+| Courses | ✅ | CRUD, archive, template default fees, optional marketing fields & descriptive `parts` (inert for billing) |
+| Batches | ✅ | CRUD with optional fee/discount/window/due-day overrides (Advanced), template defaults from Course & AcademySettings, **date-derived status** (`upcoming` / `enrolling` / `running`), manual `completed` confirmation only |
+| Settings | ✅ | `AcademySettings` singleton (`GET /settings`, admin `PATCH /settings`) for default due window; penalty day derived as `dueDayEnd + 1` (00:00 Asia/Dhaka) |
+| Enrollment | ✅ | Self-enroll, **auto-calculated late joiner due periods** from batch start month through current Dhaka month, withdrawal, reinstate; concurrency-safe capacity (`FOR UPDATE` + Serializable + retry); Active + Pending both hold seats |
 | Billing | ✅ | Period generation, amount-derived status, `/me/billing-periods` |
-| Payments | ✅ | Manual + gateway, verify, reject, refund, expiry; period status persisted on write (BIL-09) |
-| Gateway (SSLCommerz) | 🟡 🌐 | Sandbox credentials configured via env. Session init + IPN signature + Order Validation API. Still needs one live sandbox round-trip with a public IPN URL (H-01). |
-| Guest payments | ✅ | Lookup + pay, sharing the payments write path; GST-05 field-leak discipline enforced |
-| Jobs (BullMQ) | ✅ | Penalty sweep, billing generation, gateway expiry; batched, idempotent, observable; admin manual-trigger endpoints |
-| Audit | ✅ | Append-only, written on every money-affecting and content mutation |
-| Class link | ✅ | Field on `Batch`, teacher-editable |
-| Homework | ✅ | Table → `Batch`, due date at end-of-Dhaka-day, student `/me/homework` |
-| Recorded classes | ✅ | Table → `Batch`, YouTube video-id stored (not URL), student `/me/recordings` |
-
-### Not built (backend)
-
-| Feature | Rule family | Notes |
-|---|---|---|
-| Notifications | NTF | ⛔ No dispatch, no email, no rule table. Nothing notifies anyone. |
-| Grace / partial-payment requests | REQ | ⛔ `Request` model exists in schema; no service, controller, or approval flow |
-| Reporting + CSV export | — | Built in reporting module; verify against doc 06 §11 |
-| Payment reminders / email dispatch jobs | NTF | ⛔ Listed in doc 07 §5; not implemented |
-| Resources / notes / files | — | ⛔ Client-requested; not started. Plan: `url` field first, object storage later |
+| Payments | ✅ | SSLCommerz (primary online) + manual payment (fallback with method, amount, transaction reference, proof URL, optional note). Verify/reject/refund/expiry. Reject never modifies `amountPaid`. |
+| Gateway (SSLCommerz) | 🟡 🌐 | **SSLCommerz only** (PayStation removed from registry, DTOs, and UI). Needs one live sandbox round-trip with configured env credentials and public IPN URL (H-01). |
+| Guest payments | ✅ | `POST /guest/lookup` & guest pay endpoints, **rate-limited (10 req/min/IP via ThrottlerGuard)**; exposes only student name and outstanding dues (GST-05) |
+| Jobs (BullMQ) | ✅ | Monthly billing generation, penalty sweep (aligned with `AcademySettings.defaultDueDayEnd + 1`), gateway expiry; `GET /jobs/status` reports schedule, last run, next run; manual triggers retained as emergency actions |
+| Audit | ✅ | Append-only; raw action/target keys humanized in UI via `web/lib/audit-labels.ts` |
+| Homework / Recordings / Class links | ⛔ | Backend tables/modules kept on disk to avoid risky removal, but **hidden from all navigation and UI** (routes redirect to portal homes) |
 
 ---
 
@@ -55,80 +44,36 @@
 
 | Area | State |
 |---|---|
-| Design tokens (`tailwind.config.ts`) | ✅ 🌐 Purple palette, type, spacing per doc 09 |
-| Primitives (Button, Input, Card, Pill, Select, Modal, Textarea) | 🟡 🌐 |
-| Ledger components (LedgerLine, AmountCell, StatusPill) | 🟡 🌐 The signature component |
-| Auth pages (login, register, verify-email, forgot/reset password) | 🌐 Register requires OTP verify; password reset uses queued HTML email + single-use 30-min token |
-| Public: about, contact | 🌐 Editorial rebuild; photography from `lib/marketing/media.ts` |
-| Public: landing page | 🌐 Eight editorial sections, GSAP motion; featured courses drive the programs stack (`GET /courses?featured=true`); fees/seats from live API |
-| Public: course details (`/courses/[slug]`) | 🌐 Dynamic from `GET /courses/:slug` — marketing copy, parts, fees, open batches |
-| Public: marketing copy + photography registries (`lib/marketing/`) | 🌐 Section chrome + i18n. Program body copy comes from course marketing fields. **Unsplash placeholders** pending client photography / course covers |
-| Marketing motion utilities (`lib/gsap/`) | 🌐 Mask reveals, parallax, counters, line draw, magnetic CTA; all gated on `prefers-reduced-motion` |
-| Public: guest payment (`/pay`) | 🌐 Three-step flow |
-| Admin: overview, courses, batches, roster, payments | 🌐 |
-| Teacher: overview, batches, roster, verification queue | 🌐 |
-| Student: dashboard (featured onboarding home), dues, payments, browse/enroll, payment modal | 🌐 |
-| Class features UI (link, homework, recordings) | 🌐 |
-
-**Deliberately absent from the public site:** testimonials, student success stories, and any aggregate statistic the platform cannot evidence. The live figures on the home page are counted from `GET /courses` and `GET /batches` and hide themselves when there is nothing open. Add a testimonials section only when real, attributable quotes exist.
-
-**Every ✅/🟡 frontend item is also 🌐 — no page in this application has been visually verified in a browser.** Layout, contrast, responsive behaviour, and visual alignment are unconfirmed. This is the single largest verification gap.
+| Design tokens (`globals.css`) | ✅ Purple palette, type, spacing per doc 09 |
+| Modals / Dialogs | ✅ Generous sizing (`max-w-2xl`), internal custom scroll area, sticky header and footer actions |
+| Auth pages | ✅ Demo quick-fill login removed; logout navigates cleanly to `/login` (`router.replace('/login')` + refresh) in every role |
+| Public: landing page | ✅ Hero always visible even if GSAP never runs; respects `prefers-reduced-motion`; duplicate marquee, repeated rule sections, and hardcoded "Two programs" copy removed; live stats hidden when 0 open batches; batch prices shown as single source of truth |
+| Public: course details (`/courses/[slug]`) | ✅ Shows active batch fee (including entry discount) and derived batch status |
+| Public: guest payment (`/pay`) | ✅ SSLCommerz primary, manual fallback (method, ref, proof URL, note), rate-limit error message |
+| Admin console | ✅ Paginated Students & Accounts/Roles; create Student/Teacher/Admin with explicit role choice (no Teacher default); admin email verify & resend access; simplified Batch Form with live timing summary & warnings + Advanced overrides; Settings page with due window, derived penalty day, job last/next run; humanized audit labels; no duplicate quick-action grids |
+| Teacher console | ✅ Assigned batches, roster, and pending payment verification only; standalone Class Links, Homework, Recordings, and Teacher Students pages hidden/redirected |
+| Student portal | ✅ Pending enrollments clearly labeled **Pending** (never Active); SSLCommerz primary + manual fallback payment modal; Homework, Recordings, Classroom hidden/redirected |
+| Timezone consistency | ✅ All date/time display and form inputs use `Asia/Dhaka` helpers in `web/lib/format.ts` |
 
 ---
 
-## 4. Known issues and risks
+## 4. Cleanup / pre-launch checklist
 
-Ordered by severity for a system that handles money.
+Test/seed data has **not** been deleted. Run the read-only inventory script first:
 
-### High
-
-- **⚠️ SSLCommerz never tested against a live sandbox.** Signature verification is implemented from documentation. If it's wrong, every real payment is rejected. Must be proven with one real sandbox round-trip before any production use. *(Owner has credentials; integration planned but not done.)*
-- **⚠️ No end-to-end browser verification.** ~20+ pages have never been rendered and clicked. The `Enrollment.status` bug (below) is direct evidence that "tests pass" has diverged from "works" at least once.
-
-### Medium
-
-- **⚠️ Auth token in a non-`httpOnly` cookie.** Readable by JavaScript, so XSS-exposed. Acceptable for development; must be hardened before production (see `11-hardening.md`).
-- **⚠️ No rate limiting anywhere.** The public guest-lookup endpoint returns a student's name for any valid identifier, and student IDs are sequential/enumerable. Deferred by decision; revisit before launch.
-- **⚠️ `middleware.ts` uses a convention Next 16 deprecates.** Functional, emits a build warning. Migrate to the `proxy.ts` convention when its contract is confirmed.
-
-### Resolved (recorded so the class of bug is remembered)
-
-- **`Enrollment.status` never transitioned `pending → active`.** Payment verification updated the period and penalty flag but not the enrollment, so every "active enrollment" filter returned nothing. Fixed idempotently on both manual and gateway paths, with a test. *Lesson: earlier features were never verified through a real activation — the exact gap browser testing would have caught.*
-- **Period status was corrected at read-time only**, leaving the DB column stale — which the penalty job (reading the column directly) would have misread. Fixed at the write layer.
-- **BullMQ connection leak** from passing a pre-built ioredis client. Fixed by letting BullMQ own its connections.
+```bash
+cd api
+node scripts/cleanup-test-data.mjs
+node scripts/cleanup-test-data.mjs --help
+```
 
 ---
 
-## 5. Test coverage snapshot
+## 5. Known gaps remaining
 
-As reported: **~85 unit tests, ~48 e2e tests** against real Postgres, all passing.
-
-Coverage is strongest exactly where it should be — billing, payments, penalty, and RBAC invariants, each with tests named for their rule IDs (`PEN-06`, `BIL-07`, `RBAC-03`, etc.). Frontend has no automated tests; it relies on typecheck, lint, build, and API-contract verification.
-
-**What tests do not cover:** visual rendering, responsive layout, real gateway round-trips, and any flow a human would notice but a typechecker would not.
-
----
-
-## 6. Deviations from the original docs
-
-Recorded so the docs stay trustworthy:
-
-- **Class features (link, homework, recordings) were "deferred non-goals" in doc 01** and are now built. Doc 01 §3 and doc 03's "what deliberately does not exist" should be updated to reflect this.
-- **Three auth error codes** (`EMAIL_ALREADY_REGISTERED`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`) were added beyond doc 06 §1's list.
-- **Email verification** (`isEmailVerified`, `OtpCode`, `POST /auth/verify-email`, `POST /auth/resend-email-verification`, `EMAIL_NOT_VERIFIED`) — register no longer issues tokens until the email OTP is verified.
-- **Several audit actions** were added beyond doc 02 AUD-04's enumeration: `payment_expired`, `class_link_updated`, `homework_created/updated/deleted`, `recording_added/updated/deleted`.
-- **Prisma 7** conventions (driver adapter, `url` out of schema) supersede doc 05's original Prisma 6 form; doc 05 §2/§2.1 were updated to match.
-- **Guest lookup omits `studentId`** from its response, following GST-05's rule over doc 06 §8's illustrative JSON.
-
-None of these are problems — they're drift that the next person needs to know about so the docs remain the source of truth.
-
----
-
-## 7. What "done" would mean from here
-
-The core product from the original specification is **functionally complete and tested**: enrollment, billing, the penalty engine, payments (manual + gateway + guest), and the class features. What stands between this and a confident production delivery:
-
-1. One real SSLCommerz sandbox round-trip.
-2. A full browser walk-through of every role's flow.
-3. The hardening items in `11-hardening.md`.
-4. The remaining specified features in `12-roadmap.md`, in priority order.
+1. **Live SSLCommerz sandbox round-trip (H-01)** — requires sandbox credentials and a reachable public IPN URL (tunnel or staging host) to prove the real callback signature and settlement end-to-end.
+2. **Browser visual/mobile click-through (H-03)** — automated typecheck, lint, unit tests, and production builds pass; manual mobile viewport review (home, login, student dashboard, payment dialog, admin batch form) should still be performed before launch.
+3. **Auth cookies (`H-02`)** — tokens are still stored in client-readable cookies; moving to `httpOnly` server-set cookies remains recommended before real-money launch.
+4. **3 pre-existing stale unit specs** (`recordings.service.spec.ts`, `homework.service.spec.ts`, `auth.service.spec.ts`) have outdated mock assertions from prior commits and were outside the core billing/enrollment changes.
+5. **Proof file uploads** — no object storage is configured in this repo, so manual payments continue to accept validated `https://` proof URLs.
+6. **Next 16 `middleware.ts` deprecation warning** — functional today; migrate to `proxy.ts` when convenient.

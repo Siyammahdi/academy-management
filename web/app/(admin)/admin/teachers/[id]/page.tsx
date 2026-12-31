@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
   ArrowLeftIcon,
+  CheckCircle2Icon,
+  MailIcon,
   RefreshCwIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,18 +17,19 @@ import {
   DetailSection,
   RoleManagementCard,
 } from '@/components/admin/role-management-card'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  fetchUserAvatarObjectUrl,
   getUserDetail,
+  resendUserAccess,
+  verifyUserEmail,
   type RoleName,
   type TeacherDetail,
 } from '@/lib/api-client'
+import { formatAuditAction, formatAuditTarget } from '@/lib/audit-labels'
 import { formatDate } from '@/lib/format'
-import { initials, roleLabel } from '@/lib/user-display'
+import { roleLabel } from '@/lib/user-display'
 
 function dash(value: string | null | undefined): string {
   return value && value.trim().length > 0 ? value : '—'
@@ -37,37 +40,52 @@ export default function AdminTeacherDetailPage() {
   const userId = params.id
   const [detail, setDetail] = useState<TeacherDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [accessBusy, setAccessBusy] = useState(false)
 
   async function reload(): Promise<void> {
     try {
       const next = await getUserDetail(userId)
       setDetail(next)
       setError(null)
-      if (avatarUrl) URL.revokeObjectURL(avatarUrl)
-      if (next.user.hasAvatar) {
-        setAvatarUrl(await fetchUserAvatarObjectUrl(userId))
-      } else {
-        setAvatarUrl(null)
-      }
-      for (const warning of next.warnings) {
-        toast.message(warning)
-      }
     } catch {
       setError('Teacher details could not be loaded.')
+    }
+  }
+
+  async function handleVerifyEmail(): Promise<void> {
+    if (!detail?.user) return
+    setAccessBusy(true)
+    try {
+      await verifyUserEmail(detail.user.id)
+      toast.success('Email marked as verified')
+      await reload()
+    } catch {
+      toast.error('Could not verify email.')
+    } finally {
+      setAccessBusy(false)
+    }
+  }
+
+  async function handleResendAccess(): Promise<void> {
+    if (!detail?.user) return
+    setAccessBusy(true)
+    try {
+      const res = await resendUserAccess(detail.user.id)
+      toast.success(res.message)
+    } catch {
+      toast.error('Could not send access email.')
+    } finally {
+      setAccessBusy(false)
     }
   }
 
   useEffect(() => {
     let cancelled = false
     getUserDetail(userId)
-      .then(async (next) => {
+      .then((next) => {
         if (cancelled) return
         setDetail(next)
         setError(null)
-        if (next.user.hasAvatar) {
-          setAvatarUrl(await fetchUserAvatarObjectUrl(userId))
-        }
       })
       .catch(() => {
         if (!cancelled) setError('Teacher details could not be loaded.')
@@ -75,7 +93,6 @@ export default function AdminTeacherDetailPage() {
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load by route id
   }, [userId])
 
   const user = detail?.user
@@ -129,51 +146,11 @@ export default function AdminTeacherDetailPage() {
 
       {detail && user ? (
         <>
-          <DetailSection title="Personal information">
-            <div className="mb-5 flex items-center gap-3">
-              <Avatar className="size-16 bg-primary-wash">
-                {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-                <AvatarFallback className="bg-primary-wash font-semibold text-primary-strong">
-                  {initials({
-                    email: user.email,
-                    fullName: user.fullName,
-                  })}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="font-heading text-lg font-semibold text-foreground">
-                  {dash(user.fullName)}
-                </p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
-            </div>
+          <DetailSection title="Contact information">
             <dl className="grid gap-4 sm:grid-cols-2">
               <DetailItem label="Full name" value={dash(user.fullName)} />
               <DetailItem label="Email" value={user.email} />
               <DetailItem label="Phone" value={dash(user.phone)} />
-              <DetailItem label="Gender" value={dash(user.gender)} />
-              <DetailItem
-                label="Date of birth"
-                value={user.dateOfBirth ? formatDate(user.dateOfBirth) : '—'}
-              />
-              <DetailItem label="Blood group" value={dash(user.bloodGroup)} />
-              <DetailItem label="Nationality" value={dash(user.nationality)} />
-              <DetailItem
-                label="National ID / Passport"
-                value={dash(user.nationalId)}
-              />
-            </dl>
-          </DetailSection>
-
-          <DetailSection title="Address">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <DetailItem label="Address" value={dash(user.addressLine)} />
-              <DetailItem label="City" value={dash(user.city)} />
-              <DetailItem label="District / State" value={dash(user.district)} />
-              <DetailItem label="Postal code" value={dash(user.postalCode)} />
-              <DetailItem label="Country" value={dash(user.country)} />
             </dl>
           </DetailSection>
 
@@ -189,7 +166,7 @@ export default function AdminTeacherDetailPage() {
                         key={role}
                         className="bg-primary-wash text-primary-strong"
                       >
-                        {role === 'admin' ? 'Super Admin' : roleLabel(role)}
+                        {role === 'admin' ? 'Admin' : roleLabel(role)}
                       </Badge>
                     ))}
                   </span>
@@ -203,10 +180,6 @@ export default function AdminTeacherDetailPage() {
                 label="Email verification"
                 value={user.emailVerified ? 'Verified' : 'Not verified'}
               />
-              <DetailItem
-                label="Phone verification"
-                value={user.phoneVerified ? 'Verified' : 'Not verified'}
-              />
               <DetailItem label="Joined" value={formatDate(user.createdAt)} />
               <DetailItem
                 label="Last login"
@@ -214,13 +187,35 @@ export default function AdminTeacherDetailPage() {
                   user.lastLoginAt ? formatDate(user.lastLoginAt) : '—'
                 }
               />
-              <DetailItem
-                label="Last updated"
-                value={formatDate(user.updatedAt)}
-              />
-              <DetailItem label="Created by" value={dash(user.createdBy)} />
-              <DetailItem label="Updated by" value={dash(user.updatedBy)} />
             </dl>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
+              {!user.emailVerified ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-10"
+                  disabled={accessBusy}
+                  onClick={() => {
+                    void handleVerifyEmail()
+                  }}
+                >
+                  <CheckCircle2Icon />
+                  Mark email verified
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="secondary"
+                className="min-h-10"
+                disabled={accessBusy}
+                onClick={() => {
+                  void handleResendAccess()
+                }}
+              >
+                <MailIcon />
+                {user.emailVerified ? 'Send reset link' : 'Resend verification'}
+              </Button>
+            </div>
           </DetailSection>
 
           {teacher ? (
@@ -346,9 +341,11 @@ function AuditList({
               key={row.id}
               className="rounded-lg bg-background/70 px-3 py-2 text-sm"
             >
-              <p className="font-medium text-foreground">{row.action}</p>
+              <p className="font-medium text-foreground">
+                {formatAuditAction(row.action)}
+              </p>
               <p className="text-xs text-muted-foreground">
-                {row.targetType} · {formatDate(row.createdAt)}
+                {formatAuditTarget(row.targetType)} · {formatDate(row.createdAt)}
               </p>
             </li>
           ))}

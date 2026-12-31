@@ -30,6 +30,7 @@ import {
   type Course,
   type EnrollmentWithBatch,
 } from '@/lib/api-client'
+import { batchEntryFee } from '@/lib/batch-status'
 import { formatDate, formatMoney } from '@/lib/format'
 import {
   formatDhakaClock,
@@ -71,8 +72,8 @@ const NEXT_STEPS = [
   },
   {
     step: '03',
-    title: 'Class unlocks',
-    body: 'Online payment activates when the bank confirms. Manual payment waits for teacher verification.',
+    title: 'Seat activates',
+    body: 'Online payment activates after gateway confirmation. Manual payment stays pending until verified by a teacher or admin.',
   },
 ] as const
 
@@ -130,11 +131,38 @@ export function OnboardingDashboard({
 
   useEffect(() => {
     let cancelled = false
-    reloadCatalog().catch(() => {
-      if (!cancelled) {
-        setError('Featured courses could not be loaded. Try again.')
-      }
-    })
+    Promise.all([
+      listCourses(1, 12, { featured: true }),
+      listBatches({ open: true, limit: 50 }),
+    ])
+      .then(async ([featuredPage, batchPage]) => {
+        if (cancelled) return
+        const enriched = await Promise.all(
+          batchPage.data.map((batch) => getBatch(batch.id).catch(() => null)),
+        )
+        if (cancelled) return
+        const openBatches = enriched.filter(
+          (batch): batch is BatchWithSeats => batch !== null,
+        )
+        const nextMap = new Map<string, BatchWithSeats>()
+        for (const batch of openBatches) {
+          const existing = nextMap.get(batch.courseId)
+          if (
+            !existing ||
+            (existing.seatsRemaining <= 0 && batch.seatsRemaining > 0)
+          ) {
+            nextMap.set(batch.courseId, batch)
+          }
+        }
+        setFeatured(featuredPage.data)
+        setBatchByCourseId(nextMap)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Featured courses could not be loaded. Try again.')
+        }
+      })
     return () => {
       cancelled = true
     }
@@ -241,9 +269,8 @@ export function OnboardingDashboard({
               Not enrolled yet — that is expected
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Classroom, homework, and recordings unlock after your enrollment
-              payment is verified. Until then, this home is for choosing a
-              program and claiming a seat.
+              Your enrollment becomes active once payment is confirmed. Until
+              then, pick a program and complete your application.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:col-span-5">
@@ -561,7 +588,9 @@ function FeaturedEnrollmentCard({
                 </dt>
                 <dd className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground">
                   {formatMoney(
-                    batch?.enrollmentFee ?? course.enrollmentFee,
+                    batch
+                      ? batchEntryFee(batch)
+                      : course.enrollmentFee,
                   )}
                 </dd>
               </div>

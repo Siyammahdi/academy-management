@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Batch, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { withDerivedBatchStatus } from '../../common/utils/batch-status';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { CreateCourseDto } from './dto/create-course.dto';
@@ -128,10 +129,16 @@ export class CoursesService {
         throw new NotFoundException('Not found');
       }
       const { batches, ...rest } = byId;
-      return { ...presentCourse(rest), batches };
+      return {
+        ...presentCourse(rest),
+        batches: batches.map((b) => withDerivedBatchStatus(b)),
+      };
     }
     const { batches, ...rest } = course;
-    return { ...presentCourse(rest), batches };
+    return {
+      ...presentCourse(rest),
+      batches: batches.map((b) => withDerivedBatchStatus(b)),
+    };
   }
 
   async getThumbnail(

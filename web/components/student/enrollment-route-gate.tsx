@@ -43,8 +43,8 @@ export function EnrollmentRouteGate({ children }: { children: ReactNode }) {
         showApplications={hasPending}
         description={
           hasPending
-            ? 'Your application is waiting for payment to clear. Online payments unlock class as soon as the bank confirms — no teacher review. Manual payments wait for verification.'
-            : 'Class links, homework, and your courses unlock after you have an active enrollment in a batch.'
+            ? 'Your application is waiting for payment confirmation. Online payments activate automatically after gateway confirmation. Manual payments wait for teacher verification.'
+            : 'Your courses unlock after you have an active enrollment in a batch.'
         }
       />
     )

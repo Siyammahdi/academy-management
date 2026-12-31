@@ -155,8 +155,11 @@ export default function AdminBatchRosterPage() {
     setLateBusy(true)
     setLateError(null)
     try {
-      await addLateJoiner(batchId, selectedStudent.id)
-      toast.success(`${selectedStudent.fullName} added to the roster`)
+      const result = await addLateJoiner(batchId, selectedStudent.id)
+      const count = result.generatedPeriodCount ?? 1
+      toast.success(
+        `${selectedStudent.fullName} added (${count} due period${count === 1 ? '' : 's'} auto-created)`,
+      )
       setLateOpen(false)
       setSelectedStudent(null)
       setLateQuery('')
@@ -241,6 +244,7 @@ export default function AdminBatchRosterPage() {
 
       {batch ? (
         <>
+          <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl bg-muted/60 p-4">
               <p className="text-xs text-muted-foreground">All rows</p>
@@ -266,6 +270,10 @@ export default function AdminBatchRosterPage() {
                 {counts.penalty}
               </p>
             </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Active and Pending enrollments both hold a seat ({counts.active + counts.pending} of {batch.capacity} seats held).
+          </p>
           </div>
 
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
@@ -432,8 +440,9 @@ export default function AdminBatchRosterPage() {
         }
       >
         <p className="mb-4 text-sm text-muted-foreground">
-          Bypasses the enrollment window. Capacity and duplicate checks still
-          apply.
+          Bypasses the enrollment window. Due periods are auto-calculated from
+          the batch start month through the current month (Asia/Dhaka).
+          Capacity and duplicate checks still apply.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input

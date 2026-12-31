@@ -33,10 +33,12 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   '/teacher/batches': LayersIcon,
   '/teacher/payments': ClipboardCheckIcon,
   '/teacher/students': GraduationCapIcon,
+  '/teacher/profile': UserIcon,
   '/admin': LayoutDashboardIcon,
   '/admin/courses': BookOpenIcon,
   '/admin/batches': LayersIcon,
   '/admin/payments': ClipboardCheckIcon,
+  '/admin/profile': UserIcon,
 }
 
 interface MobileTabBarProps {

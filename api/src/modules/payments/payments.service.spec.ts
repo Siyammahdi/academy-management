@@ -49,7 +49,7 @@ function createGatewayMock(): GatewayService {
 function createGatewayRegistryMock(gateway: GatewayService): GatewayRegistry {
   return {
     get: jest.fn().mockReturnValue(gateway),
-    resolveId: jest.fn((provider?: string | null) => provider ?? 'paystation'),
+    resolveId: jest.fn((provider?: string | null) => provider ?? 'sslcommerz'),
     requireConfigured: jest.fn().mockReturnValue(gateway),
   } as unknown as GatewayRegistry;
 }

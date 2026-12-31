@@ -25,25 +25,6 @@ function isSafeInternalPath(value: string | null): value is string {
   return Boolean(value && value.startsWith('/') && !value.startsWith('//'))
 }
 
-/** Temporary quick-fill presets for local / staging sign-in. Remove before production. */
-const QUICK_LOGINS = [
-  {
-    label: 'Admin',
-    email: 'admin@nahda.local',
-    password: 'ChangeMe123!',
-  },
-  {
-    label: 'Teacher',
-    email: 'siyamteacher@gmail.com',
-    password: 'siyamteacher',
-  },
-  {
-    label: 'Student',
-    email: 'siyamstu@gmail.com',
-    password: 'siyamstu',
-  },
-] as const
-
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -57,13 +38,6 @@ function LoginForm() {
     password?: string
   }>({})
   const verifiedBanner = searchParams.get('verified') === '1'
-
-  function fillQuickLogin(preset: (typeof QUICK_LOGINS)[number]): void {
-    setEmail(preset.email)
-    setPassword(preset.password)
-    setError(null)
-    setFieldErrors({})
-  }
 
   function validate(): boolean {
     const next: { email?: string; password?: string } = {}
@@ -115,29 +89,6 @@ function LoginForm() {
           Email verified. You can sign in now.
         </p>
       ) : null}
-      <div className="rounded-xl border border-dashed border-primary/30 bg-primary-wash/60 p-3 sm:p-4">
-        <p className="text-xs font-medium tracking-wide text-primary-strong uppercase">
-          Temporary · quick fill
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Fills email and password only — then press Sign in.
-        </p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {QUICK_LOGINS.map((preset) => (
-            <Button
-              key={preset.label}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-10 bg-background"
-              disabled={isPending}
-              onClick={() => fillQuickLogin(preset)}
-            >
-              {preset.label}
-            </Button>
-          ))}
-        </div>
-      </div>
 
       <FieldGroup className="gap-4 sm:gap-5">
         <Field data-invalid={Boolean(fieldErrors.email) || undefined}>
@@ -252,7 +203,7 @@ export default function LoginPage() {
     <AuthShell
       eyebrow="Welcome back"
       title="Sign in to your portal"
-      description="Pick up dues, class links, and homework — the same calm view on phone or desktop."
+      description="View your enrollments, dues, and payment records."
       footer={
         <>
           New here?{' '}

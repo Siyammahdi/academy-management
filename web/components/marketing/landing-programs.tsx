@@ -12,6 +12,7 @@ import { Container } from '@/components/layout/container'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { BatchWithSeats, Course } from '@/lib/api-client'
+import { batchEntryFee, deriveBatchStatus } from '@/lib/batch-status'
 import { formatDate, formatMoney } from '@/lib/format'
 import { blurRise, wordRise } from '@/lib/gsap/motion'
 import { EASE, ScrollTrigger } from '@/lib/gsap'
@@ -190,8 +191,13 @@ function StackCard({
   // Each layer peeks the same amount; last card still sticks so the stack holds.
   const top = `calc(${STACK_TOP_BASE} + ${index * 0.75}rem)`
   const tagline = course.tagline?.trim() || course.description?.trim() || null
+  const entryDisplay = batch
+    ? formatMoney(batchEntryFee(batch))
+    : formatMoney(course.enrollmentFee)
   const monthly =
-    course.billingType === 'monthly' ? formatMoney(course.monthlyFee) : null
+    course.billingType === 'monthly'
+      ? formatMoney(batch ? batch.monthlyFee : course.monthlyFee)
+      : null
 
   return (
     <article
@@ -263,8 +269,9 @@ function StackCard({
             <div className="shrink-0 space-y-4">
               <FeeStrip
                 status={status}
-                course={course}
+                entryDisplay={entryDisplay}
                 monthly={monthly}
+                isFromBatch={Boolean(batch)}
                 labels={ui}
               />
 
@@ -323,6 +330,15 @@ function EnrollmentCue({
     )
   }
 
+  const derived = deriveBatchStatus(batch)
+  if (derived === 'completed') {
+    return (
+      <span className="text-xs font-medium text-muted-foreground">
+        Completed
+      </span>
+    )
+  }
+
   if (batch.seatsRemaining <= 0) {
     return (
       <span className="text-xs font-medium text-status-pending">
@@ -334,7 +350,7 @@ function EnrollmentCue({
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-paid">
       <span aria-hidden className="size-1.5 rounded-full bg-status-paid" />
-      {labels.enrollmentOpen}
+      {derived === 'running' ? 'Running · open' : labels.enrollmentOpen}
       {batch.seatsRemaining > 0 ? (
         <span className="font-normal text-muted-foreground">
           · {batch.seatsRemaining} {labels.seatsLeft.toLowerCase()}
@@ -346,13 +362,15 @@ function EnrollmentCue({
 
 function FeeStrip({
   status,
-  course,
+  entryDisplay,
   monthly,
+  isFromBatch,
   labels,
 }: {
   status: 'loading' | 'ready' | 'error'
-  course: Course
+  entryDisplay: string
   monthly: string | null
+  isFromBatch: boolean
   labels: MarketingCopy['programs']
 }) {
   if (status === 'loading') {
@@ -362,14 +380,17 @@ function FeeStrip({
   return (
     <dl className="flex flex-wrap gap-x-8 gap-y-3">
       <div>
-        <dt className="text-xs text-muted-foreground">{labels.entryFee}</dt>
+        <dt className="text-xs text-muted-foreground">
+          {labels.entryFee}
+          {!isFromBatch ? ' (default)' : ''}
+        </dt>
         <dd className="mt-0.5 font-heading text-xl font-semibold tabular-nums tracking-tight text-foreground">
-          {formatMoney(course.enrollmentFee)}
+          {entryDisplay}
         </dd>
       </div>
       <div>
         <dt className="text-xs text-muted-foreground">
-          {monthly ? labels.monthly : labels.billing}
+          {monthly ? `${labels.monthly}${!isFromBatch ? ' (default)' : ''}` : labels.billing}
         </dt>
         <dd className="mt-0.5 font-heading text-xl font-semibold tabular-nums tracking-tight text-foreground">
           {monthly ?? labels.onePayment}

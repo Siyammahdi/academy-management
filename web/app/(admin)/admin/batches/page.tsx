@@ -1,7 +1,6 @@
 'use client'
 
 import { Suspense, useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -13,30 +12,29 @@ import { toast } from 'sonner'
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AssignTeachersPanel } from '@/components/admin/assign-teachers-panel'
+import {
+  BatchFormModal,
+  batchToFormState,
+  emptyBatchFormState,
+} from '@/components/admin/batch-form'
 import { BatchCard } from '@/components/batches/batch-card'
-import { AmountCell } from '@/components/money/amount-cell'
 import { FilterDropdown } from '@/components/ui/filter-dropdown'
 import { Button } from '@/components/ui/button'
-import { DatePicker } from '@/components/ui/date-picker'
-import { DateTimePicker } from '@/components/ui/datetime-picker'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import {
   changeBatchStatus,
-  createBatch,
   getBatch,
   listBatches,
   listCourses,
-  updateBatch,
   type Batch,
   type BatchStatus,
   type BatchWithSeats,
   type Course,
-  type CreateBatchInput,
-  type UpdateBatchInput,
 } from '@/lib/api-client'
+import { deriveBatchStatus } from '@/lib/batch-status'
 import { apiErrorMessage } from '@/lib/error-message'
 
 const STATUS_OPTIONS: BatchStatus[] = [
@@ -51,277 +49,6 @@ const STATUS_LABELS: Record<BatchStatus, string> = {
   enrolling: 'Enrolling',
   running: 'Running',
   completed: 'Completed',
-}
-
-function isoToDateInput(iso: string): string {
-  return iso.slice(0, 10)
-}
-
-function dateInputToIso(value: string): string {
-  return new Date(`${value}T00:00:00.000Z`).toISOString()
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
-function isoToDateTimeLocal(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-function dateTimeLocalToIso(value: string): string {
-  return new Date(value).toISOString()
-}
-
-interface BatchFormState {
-  courseId: string
-  name: string
-  capacity: string
-  entryDiscountPercent: string
-  courseStartDate: string
-  enrollmentOpensAt: string
-  enrollmentClosesAt: string
-  dueDayStart: string
-  dueDayEnd: string
-}
-
-function emptyBatchForm(defaultCourseId: string): BatchFormState {
-  return {
-    courseId: defaultCourseId,
-    name: '',
-    capacity: '30',
-    entryDiscountPercent: '0',
-    courseStartDate: '',
-    enrollmentOpensAt: '',
-    enrollmentClosesAt: '',
-    dueDayStart: '1',
-    dueDayEnd: '5',
-  }
-}
-
-function batchToForm(batch: Batch): BatchFormState {
-  return {
-    courseId: batch.courseId,
-    name: batch.name,
-    capacity: String(batch.capacity),
-    entryDiscountPercent: String(batch.entryDiscountPercent),
-    courseStartDate: isoToDateInput(batch.courseStartDate),
-    enrollmentOpensAt: isoToDateTimeLocal(batch.enrollmentOpensAt),
-    enrollmentClosesAt: isoToDateTimeLocal(batch.enrollmentClosesAt),
-    dueDayStart: String(batch.dueDayStart),
-    dueDayEnd: String(batch.dueDayEnd),
-  }
-}
-
-function BatchForm({
-  mode,
-  batchId,
-  initial,
-  courses,
-  onCancel,
-  onSaved,
-}: {
-  mode: 'create' | 'edit'
-  batchId?: string
-  initial: BatchFormState
-  courses: Course[]
-  onCancel: () => void
-  onSaved: (mode: 'create' | 'edit') => void
-}) {
-  const [form, setForm] = useState(initial)
-  const [error, setError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const selectedCourse = courses.find((c) => c.id === form.courseId)
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
-    setError(null)
-
-    if (mode === 'create' && !form.courseId) {
-      setError('Choose a course.')
-      return
-    }
-    if (!form.enrollmentOpensAt || !form.enrollmentClosesAt || !form.courseStartDate) {
-      setError('Set the course start date and the enrollment window.')
-      return
-    }
-
-    setIsSubmitting(true)
-    try {
-      if (mode === 'create') {
-        const input: CreateBatchInput = {
-          courseId: form.courseId,
-          name: form.name,
-          capacity: Number.parseInt(form.capacity, 10),
-          entryDiscountPercent: Number.parseInt(form.entryDiscountPercent, 10),
-          courseStartDate: dateInputToIso(form.courseStartDate),
-          enrollmentOpensAt: dateTimeLocalToIso(form.enrollmentOpensAt),
-          enrollmentClosesAt: dateTimeLocalToIso(form.enrollmentClosesAt),
-          dueDayStart: Number.parseInt(form.dueDayStart, 10),
-          dueDayEnd: Number.parseInt(form.dueDayEnd, 10),
-        }
-        await createBatch(input)
-        onSaved('create')
-      } else {
-        const input: UpdateBatchInput = {
-          name: form.name,
-          capacity: Number.parseInt(form.capacity, 10),
-          entryDiscountPercent: Number.parseInt(form.entryDiscountPercent, 10),
-          courseStartDate: dateInputToIso(form.courseStartDate),
-          enrollmentOpensAt: dateTimeLocalToIso(form.enrollmentOpensAt),
-          enrollmentClosesAt: dateTimeLocalToIso(form.enrollmentClosesAt),
-          dueDayStart: Number.parseInt(form.dueDayStart, 10),
-          dueDayEnd: Number.parseInt(form.dueDayEnd, 10),
-        }
-        await updateBatch(batchId ?? '', input)
-        onSaved('edit')
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? apiErrorMessage(
-              err.body,
-              'This batch could not be saved. Try again or contact an admin.',
-            )
-          : 'This batch could not be saved. Try again or contact an admin.',
-      )
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-      {mode === 'create' ? (
-        <FilterDropdown
-          label="Course"
-          value={form.courseId || '__none__'}
-          placeholder="Select a course"
-          options={[
-            { value: '__none__', label: 'Select a course' },
-            ...courses.map((c) => ({ value: c.id, label: c.title })),
-          ]}
-          onChange={(value) =>
-            setForm((p) => ({
-              ...p,
-              courseId: value === '__none__' ? '' : value,
-            }))
-          }
-          contentClassName="min-w-72"
-        />
-      ) : null}
-
-      {selectedCourse ? (
-        <p className="text-sm text-muted-foreground">
-          This batch will inherit{' '}
-          <AmountCell amount={selectedCourse.enrollmentFee} className="inline" />{' '}
-          enrollment fee and{' '}
-          <AmountCell amount={selectedCourse.monthlyFee} className="inline" />{' '}
-          monthly fee from {selectedCourse.title}. Fees are set on the course,
-          not here.
-        </p>
-      ) : null}
-
-      <Input
-        label="Name"
-        required
-        value={form.name}
-        onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
-          label="Capacity"
-          type="number"
-          min={1}
-          required
-          value={form.capacity}
-          onChange={(e) => setForm((p) => ({ ...p, capacity: e.target.value }))}
-        />
-        <Input
-          label="Entry discount (%)"
-          type="number"
-          min={0}
-          max={100}
-          value={form.entryDiscountPercent}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, entryDiscountPercent: e.target.value }))
-          }
-        />
-      </div>
-      <DatePicker
-        label="Course start date"
-        required
-        value={form.courseStartDate}
-        onChange={(courseStartDate) =>
-          setForm((p) => ({ ...p, courseStartDate }))
-        }
-      />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <DateTimePicker
-          label="Enrollment opens"
-          required
-          value={form.enrollmentOpensAt}
-          onChange={(enrollmentOpensAt) =>
-            setForm((p) => ({ ...p, enrollmentOpensAt }))
-          }
-        />
-        <DateTimePicker
-          label="Enrollment closes"
-          required
-          value={form.enrollmentClosesAt}
-          onChange={(enrollmentClosesAt) =>
-            setForm((p) => ({ ...p, enrollmentClosesAt }))
-          }
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
-          label="Due day start"
-          type="number"
-          min={1}
-          max={28}
-          value={form.dueDayStart}
-          onChange={(e) =>
-            setForm((p) => ({ ...p, dueDayStart: e.target.value }))
-          }
-        />
-        <Input
-          label="Due day end"
-          type="number"
-          min={1}
-          max={28}
-          value={form.dueDayEnd}
-          onChange={(e) => setForm((p) => ({ ...p, dueDayEnd: e.target.value }))}
-        />
-      </div>
-
-      {error ? (
-        <p className="text-sm text-status-overdue" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="secondary"
-          className="min-h-11"
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" className="min-h-11" loading={isSubmitting}>
-          {isSubmitting
-            ? 'Saving…'
-            : mode === 'create'
-              ? 'Create batch'
-              : 'Save changes'}
-        </Button>
-      </div>
-    </form>
-  )
 }
 
 function TeachersModal({
@@ -346,8 +73,6 @@ function TeachersModal({
   )
 }
 
-// GET /batches doesn't return seatsRemaining (only GET /batches/:id does),
-// hence the per-row enrichment via getBatch.
 async function fetchBatches(
   status: BatchStatus | '',
   courseId?: string,
@@ -371,10 +96,9 @@ function AdminBatchesPageContent() {
   const [error, setError] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingBatch, setEditingBatch] = useState<Batch | null>(null)
-  const [statusTarget, setStatusTarget] = useState<BatchWithSeats | null>(null)
-  const [newStatus, setNewStatus] = useState<BatchStatus>('upcoming')
-  const [statusError, setStatusError] = useState<string | null>(null)
-  const [isChangingStatus, setIsChangingStatus] = useState(false)
+  const [completeTarget, setCompleteTarget] = useState<BatchWithSeats | null>(null)
+  const [completeError, setCompleteError] = useState<string | null>(null)
+  const [isCompleting, setIsCompleting] = useState(false)
   const [teachersTarget, setTeachersTarget] = useState<BatchWithSeats | null>(
     null,
   )
@@ -442,46 +166,39 @@ function AdminBatchesPageContent() {
     void reload()
   }
 
-  function openStatusModal(batch: BatchWithSeats): void {
-    setStatusTarget(batch)
-    setNewStatus(batch.status)
-    setStatusError(null)
-  }
-
-  async function handleChangeStatus(): Promise<void> {
-    if (!statusTarget) return
-    setStatusError(null)
-    setIsChangingStatus(true)
+  async function handleConfirmCompleted(): Promise<void> {
+    if (!completeTarget) return
+    setCompleteError(null)
+    setIsCompleting(true)
     try {
-      await changeBatchStatus(statusTarget.id, newStatus)
-      setStatusTarget(null)
-      toast.success('Status updated')
+      await changeBatchStatus(completeTarget.id, 'completed')
+      setCompleteTarget(null)
+      toast.success('Batch marked completed')
       await reload()
     } catch (err) {
-      setStatusError(
+      setCompleteError(
         err instanceof ApiError
-          ? apiErrorMessage(err.body, 'The status could not be changed.')
-          : 'The status could not be changed.',
+          ? apiErrorMessage(err.body, 'Could not mark batch completed.')
+          : 'Could not mark batch completed.',
       )
     } finally {
-      setIsChangingStatus(false)
+      setIsCompleting(false)
     }
   }
 
-  const defaultCourseId =
-    courseIdFromUrl || courses[0]?.id || ''
+  const defaultCourseId = courseIdFromUrl || courses[0]?.id || ''
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <AdminPageHeader
         eyebrow="Academy"
         title="Batches"
-        description="Open seats under a course — capacity, enrollment window, due days, and teachers. Status moves the batch through upcoming → enrolling → running → completed."
+        description="Upcoming, Enrolling, and Running follow each batch's dates automatically. Only Completed is confirmed manually."
         actions={
-          <>
+          <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="min-h-11"
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
               onClick={() => {
                 void reload()
               }}
@@ -493,7 +210,7 @@ function AdminBatchesPageContent() {
               <PlusIcon />
               New batch
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -566,18 +283,9 @@ function AdminBatchesPageContent() {
           </p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
             {batches.length === 0
-              ? 'Create a batch under a course to set capacity, windows, and teachers.'
+              ? 'Create a batch under a course to set start date, capacity, and teachers.'
               : 'Try a different search or status filter.'}
           </p>
-          {batches.length === 0 ? (
-            <Button
-              className="mt-4 min-h-11"
-              onClick={() => setIsCreateOpen(true)}
-            >
-              <PlusIcon />
-              New batch
-            </Button>
-          ) : null}
         </div>
       ) : null}
 
@@ -586,13 +294,14 @@ function AdminBatchesPageContent() {
           {filtered.map((batch) => {
             const course = courseById.get(batch.courseId)
             const teacherCount = batch.teachers.length
+            const derivedStatus = deriveBatchStatus(batch)
 
             return (
               <BatchCard
                 key={batch.id}
                 courseId={batch.courseId}
                 name={batch.name}
-                status={batch.status}
+                status={derivedStatus}
                 capacity={batch.capacity}
                 courseStartDate={batch.courseStartDate}
                 seatsRemaining={batch.seatsRemaining}
@@ -620,10 +329,17 @@ function AdminBatchesPageContent() {
                     label: 'Edit batch',
                     onClick: () => setEditingBatch(batch),
                   },
-                  {
-                    label: 'Change status',
-                    onClick: () => openStatusModal(batch),
-                  },
+                  ...(derivedStatus !== 'completed'
+                    ? [
+                        {
+                          label: 'Mark completed',
+                          onClick: () => {
+                            setCompleteTarget(batch)
+                            setCompleteError(null)
+                          },
+                        },
+                      ]
+                    : []),
                 ]}
               />
             )
@@ -631,79 +347,63 @@ function AdminBatchesPageContent() {
         </div>
       ) : null}
 
-      <Modal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        title="New batch"
-      >
-        <BatchForm
+      {isCreateOpen ? (
+        <BatchFormModal
+          title="New batch"
           mode="create"
-          initial={emptyBatchForm(defaultCourseId)}
+          initial={emptyBatchFormState(defaultCourseId)}
           courses={courses}
-          onCancel={() => setIsCreateOpen(false)}
+          onClose={() => setIsCreateOpen(false)}
           onSaved={handleSaved}
         />
-      </Modal>
+      ) : null}
+
+      {editingBatch ? (
+        <BatchFormModal
+          title="Edit batch"
+          mode="edit"
+          batchId={editingBatch.id}
+          initial={batchToFormState(editingBatch)}
+          courses={courses}
+          onClose={() => setEditingBatch(null)}
+          onSaved={handleSaved}
+        />
+      ) : null}
 
       <Modal
-        isOpen={editingBatch !== null}
-        onClose={() => setEditingBatch(null)}
-        title="Edit batch"
-      >
-        {editingBatch ? (
-          <BatchForm
-            mode="edit"
-            batchId={editingBatch.id}
-            initial={batchToForm(editingBatch)}
-            courses={courses}
-            onCancel={() => setEditingBatch(null)}
-            onSaved={handleSaved}
-          />
-        ) : null}
-      </Modal>
-
-      <Modal
-        isOpen={statusTarget !== null}
-        onClose={() => setStatusTarget(null)}
-        title={`Change status · ${statusTarget?.name ?? ''}`}
+        isOpen={completeTarget !== null}
+        onClose={() => setCompleteTarget(null)}
+        title={`Mark completed · ${completeTarget?.name ?? ''}`}
         footer={
           <>
             <Button
               variant="secondary"
               className="min-h-11"
-              onClick={() => setStatusTarget(null)}
+              onClick={() => setCompleteTarget(null)}
             >
               Cancel
             </Button>
             <Button
               className="min-h-11"
               onClick={() => {
-                void handleChangeStatus()
+                void handleConfirmCompleted()
               }}
-              disabled={isChangingStatus}
+              loading={isCompleting}
             >
-              {isChangingStatus ? 'Saving…' : 'Change status'}
+              {isCompleting ? 'Saving…' : 'Confirm completed'}
             </Button>
           </>
         }
       >
-        <FilterDropdown
-          label="New status"
-          value={newStatus}
-          options={STATUS_OPTIONS.map((s) => ({
-            value: s,
-            label: STATUS_LABELS[s],
-          }))}
-          onChange={(value) => setNewStatus(value as BatchStatus)}
-        />
-        {newStatus === 'completed' ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            This stops billing for its periods.
-          </p>
-        ) : null}
-        {statusError ? (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Marking this batch as <strong>Completed</strong> stops generating
+          future monthly dues for its students. Existing unpaid periods remain
+          owed. Upcoming, Enrolling, and Running cannot be set manually because
+          they follow the batch dates automatically.
+        </p>
+        {completeError ? (
           <p className="mt-3 text-sm text-status-overdue" role="alert">
-            {statusError}
+            {completeError}
           </p>
         ) : null}
       </Modal>

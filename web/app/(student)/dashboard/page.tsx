@@ -3,64 +3,46 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  ClipboardListIcon,
   CompassIcon,
-  LinkIcon,
   RefreshCwIcon,
-  VideoIcon,
   WalletIcon,
 } from 'lucide-react'
 
-import { ClassroomSpotlight } from '@/components/student/classroom-spotlight'
 import { CourseShelf } from '@/components/student/course-shelf'
 import { DashboardMetrics } from '@/components/student/dashboard-metrics'
 import { DashboardSkeleton } from '@/components/student/dashboard-skeleton'
 import { DuesStrip } from '@/components/student/dues-strip'
-import { HomeworkBoard } from '@/components/student/homework-board'
 import { OnboardingDashboard } from '@/components/student/onboarding-dashboard'
-import { RecordingsTimeline } from '@/components/student/recordings-timeline'
 import { useStudentEnrollment } from '@/components/student/student-enrollment-provider'
 import { WorkspaceHero } from '@/components/layout/workspace-hero'
 import { PaymentModal } from '@/components/payments/payment-modal'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/format'
-import { isDueToday, isPastDue } from '@/lib/homework-status'
 import { getMe, type AuthUser } from '@/lib/auth'
 import {
-  activeClassrooms,
   formatDhakaClock,
   formatDhakaToday,
   openDuePeriods,
 } from '@/lib/student-dashboard'
 import {
   listMyBillingPeriods,
-  listMyHomework,
-  listMyRecordings,
   type BillingPeriodWithContext,
-  type HomeworkWithContext,
-  type RecordingWithContext,
 } from '@/lib/api-client'
 import { hasActiveEnrollment } from '@/lib/enrollment-access'
 
 interface DashboardData {
   user: AuthUser
   periods: BillingPeriodWithContext[]
-  homework: HomeworkWithContext[]
-  recordings: RecordingWithContext[]
 }
 
 async function fetchEnrolledDashboard(): Promise<DashboardData> {
-  const [user, periodResult, homework, recordings] = await Promise.all([
+  const [user, periodResult] = await Promise.all([
     getMe(),
     listMyBillingPeriods(undefined, 1, 100),
-    listMyHomework(),
-    listMyRecordings(),
   ])
   return {
     user,
     periods: periodResult.data,
-    homework,
-    recordings,
   }
 }
 
@@ -85,9 +67,9 @@ export default function StudentDashboardPage() {
 
   async function reload(): Promise<void> {
     try {
+      await reloadEnrollment()
       if (!hasActiveEnrollment(enrollments)) {
         setOnboardingUser(await getMe())
-        await reloadEnrollment()
         setError(null)
         return
       }
@@ -137,7 +119,6 @@ export default function StudentDashboardPage() {
     return () => {
       cancelled = true
     }
-    // enrollmentKey captures id+status changes without depending on array identity
     // eslint-disable-next-line react-hooks/exhaustive-deps -- enrollments read via key
   }, [enrollmentLoading, enrollmentKey])
 
@@ -203,15 +184,13 @@ export default function StudentDashboardPage() {
     return <DashboardSkeleton />
   }
 
-  const { user, periods, homework, recordings } = data
+  const { user, periods } = data
   const openDues = openDuePeriods(periods)
-  const homeworkDueToday = homework.filter((h) => isDueToday(h.dueDate))
-  const pastDueHomeworkCount = homework.filter((h) =>
-    isPastDue(h.dueDate),
-  ).length
-  const classrooms = activeClassrooms(enrollments)
-  const firstOpenDue = openDues[0] ?? null
+  const pendingCount = periods.filter((p) => p.status === 'pending').length
   const activeCount = enrollments.filter((e) => e.status === 'active').length
+  const pendingEnrollmentsCount = enrollments.filter(
+    (e) => e.status === 'pending',
+  ).length
 
   const sortedEnrollments = [...enrollments].sort((a, b) => {
     const rank = (s: string) =>
@@ -221,35 +200,12 @@ export default function StudentDashboardPage() {
     return a.batch.course.title.localeCompare(b.batch.course.title)
   })
 
-  const quickActions = [
-    {
-      href: '/dashboard/classroom',
-      label: 'Join your class',
-      icon: LinkIcon,
-    },
-    {
-      href: '/dashboard/homework',
-      label: 'Your homework',
-      icon: ClipboardListIcon,
-    },
-    {
-      href: '/dashboard/recordings',
-      label: 'Your recordings',
-      icon: VideoIcon,
-    },
-    {
-      href: firstOpenDue ? '/dashboard/dues' : '/dashboard/courses',
-      label: firstOpenDue ? 'Your payment status' : 'Your courses',
-      icon: firstOpenDue ? WalletIcon : CompassIcon,
-    },
-  ]
-
   return (
     <div className="flex flex-col gap-5 sm:gap-7">
       <WorkspaceHero
         user={user}
         showPortalMeta={false}
-        description="Your classroom, homework, and dues — each course stays separate, never mixed into one total."
+        description="Your enrollments, dues, and payment history — each batch stays separate."
         aside={
           <div className="shrink-0 rounded-xl bg-background/80 px-3 py-2 text-right">
             <p className="font-heading text-base font-semibold tabular-nums text-foreground sm:text-lg">
@@ -261,25 +217,27 @@ export default function StudentDashboardPage() {
           </div>
         }
         actions={
-          <div className="flex gap-2">
-            <Button
-              className="min-h-11 flex-1 sm:flex-none"
-              render={<Link href="/dashboard/classroom" />}
-            >
-              <LinkIcon />
-              Join class
-            </Button>
-            <Button
-              variant="secondary"
-              className="min-h-11 flex-1 sm:flex-none"
-              render={<Link href="/dashboard/enroll" />}
-            >
-              <CompassIcon />
-              Enroll
-            </Button>
+          <div className="flex flex-wrap gap-2">
+            {openDues.length > 0 ? (
+              <Button
+                className="min-h-11"
+                render={<Link href="/dashboard/dues" />}
+              >
+                <WalletIcon />
+                View dues
+              </Button>
+            ) : (
+              <Button
+                className="min-h-11"
+                render={<Link href="/dashboard/enroll" />}
+              >
+                <CompassIcon />
+                Browse courses
+              </Button>
+            )}
             <Button
               variant="ghost"
-              className="hidden min-h-11 sm:inline-flex"
+              className="min-h-11 text-muted-foreground"
               onClick={() => {
                 void reload()
               }}
@@ -304,95 +262,52 @@ export default function StudentDashboardPage() {
         metrics={[
           {
             key: 'courses',
-            label: 'Courses',
+            label: 'Active',
             value: activeCount,
-            hint: activeCount === 1 ? 'Active shelf' : 'On your shelf',
+            hint: activeCount === 1 ? 'Active enrollment' : 'Active enrollments',
             tone: 'brand',
+            href: '/dashboard/courses',
+          },
+          {
+            key: 'pending-enrollments',
+            label: 'Pending',
+            value: pendingEnrollmentsCount,
+            hint:
+              pendingEnrollmentsCount === 0
+                ? 'None pending'
+                : 'Awaiting payment',
+            tone: pendingEnrollmentsCount > 0 ? 'warm' : 'calm',
             href: '/dashboard/courses',
           },
           {
             key: 'dues',
             label: 'Open dues',
             value: openDues.length,
-            hint: openDues.length === 0 ? 'All settled' : 'Needs a look',
+            hint: openDues.length === 0 ? 'All settled' : 'Due now',
             tone: openDues.length > 0 ? 'warm' : 'calm',
             href: '/dashboard/dues',
           },
           {
-            key: 'homework',
-            label: 'Due today',
-            value: homeworkDueToday.length,
-            hint:
-              pastDueHomeworkCount > 0
-                ? `${pastDueHomeworkCount} past due`
-                : 'Homework',
-            tone:
-              homeworkDueToday.length > 0 || pastDueHomeworkCount > 0
-                ? 'warm'
-                : 'wash',
-            href: '/dashboard/homework',
-          },
-          {
-            key: 'recordings',
-            label: 'Recordings',
-            value: recordings.length,
-            hint: 'By class day',
-            tone: 'deep',
-            href: '/dashboard/recordings',
+            key: 'pending-payments',
+            label: 'Verifying',
+            value: pendingCount,
+            hint: pendingCount === 0 ? 'None waiting' : 'Pending review',
+            tone: pendingCount > 0 ? 'wash' : 'deep',
+            href: '/dashboard/payments',
           },
         ]}
       />
 
-      <ClassroomSpotlight classrooms={classrooms} />
+      <DuesStrip periods={periods} onPay={setPayingPeriod} />
 
-      <section className="min-w-0 space-y-3">
-        <div className="space-y-1">
-          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-            Quick actions
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            The actions you reach for most often
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {quickActions.map((action) => {
-            const Icon = action.icon
-            return (
-              <Button
-                key={action.label}
-                variant="secondary"
-                className="min-h-11 justify-start"
-                render={<Link href={action.href} />}
-              >
-                <Icon />
-                {action.label}
-              </Button>
-            )
-          })}
-        </div>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-        <HomeworkBoard
-          items={homework}
-          limit={5}
-          viewAllHref="/dashboard/homework"
-        />
-        <DuesStrip periods={periods} onPay={setPayingPeriod} />
-      </div>
-
-      <RecordingsTimeline
-        items={recordings}
-        viewAllHref="/dashboard/recordings"
-      />
       <section className="space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="space-y-1">
             <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-              Your courses
+              Your enrollments
             </h2>
             <p className="text-sm text-muted-foreground">
-              Swipe the shelf · join, copy, or pay per course
+              Each batch tracks its own fees and status.
             </p>
           </div>
           <Button

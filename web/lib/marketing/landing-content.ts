@@ -12,10 +12,13 @@ export interface LandingNavLink {
 
 export interface LandingLevelSlot {
   index: string
-  level: string
+  tag: string
+  arabicExample: string
+  arabicCaption: string
+  arabicScale: 'letter' | 'word' | 'sentence'
   title: string
   line: string
-  tag: string
+  tone: 'light' | 'mid' | 'deep'
 }
 
 export interface LandingDaySlot {
@@ -127,28 +130,37 @@ export const LANDING_CONTENT = {
     chapter: '০২',
     eyebrow: 'পাঠ্যক্রম',
     heading: 'তিন ধাপের যাত্রা',
-    line: 'শুরু থেকে সাবলীল আরবি পাঠ।',
+    line: 'একটি হরফ থেকে পূর্ণ আরবি বাক্য — ধাপে ধাপে অগ্রগতি।',
     levels: [
       {
         index: '০১',
-        level: 'বেসিক',
-        tag: 'ধাপ ১',
+        tag: 'ধাপ ০১ · শুরু',
+        arabicExample: 'ع',
+        arabicCaption: 'হরফ · আইন',
+        arabicScale: 'letter',
         title: 'ভিত্তি পর্যায়',
-        line: 'হরফ, শুদ্ধ পড়া ও মৌলিক শব্দ।',
+        line: 'হরফ চিনে শুদ্ধ উচ্চারণে পড়তে পারবেন।',
+        tone: 'light',
       },
       {
         index: '০২',
-        level: 'ইন্টারমিডিয়েট',
-        tag: 'ধাপ ২',
+        tag: 'ধাপ ০২ · গঠন',
+        arabicExample: 'عِلْمٌ',
+        arabicCaption: 'শব্দ · ইলমুন (জ্ঞান)',
+        arabicScale: 'word',
         title: 'মাঝারি পর্যায়',
-        line: 'ব্যাকরণ ও বুঝে পড়ার চর্চা।',
+        line: 'শব্দ ও মৌলিক ব্যাকরণ বুঝে পড়বেন।',
+        tone: 'mid',
       },
       {
         index: '০৩',
-        level: 'অ্যাডভান্সড',
-        tag: 'ধাপ ৩',
+        tag: 'ধাপ ০৩ · পাঠ',
+        arabicExample: 'العِلْمُ نُورٌ',
+        arabicCaption: 'বাক্য · জ্ঞান আলোস্বরূপ',
+        arabicScale: 'sentence',
         title: 'উচ্চতর পর্যায়',
-        line: 'মূল আরবি পাঠ ও বিশ্লেষণ।',
+        line: 'মূল আরবি বাক্য পড়ে অর্থ বিশ্লেষণ করবেন।',
+        tone: 'deep',
       },
     ] as LandingLevelSlot[],
   },

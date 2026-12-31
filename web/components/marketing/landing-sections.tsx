@@ -483,80 +483,84 @@ export function LandingContrast() {
 }
 
 /**
- * 3. Learning Path: journey map Basic -> Intermediate -> Advanced.
- * Path line fills with scroll and milestone level cards activate in sequence.
+ * 3. Learning Path: editorial journal progression across 3 stages.
+ * Color deepens from light sand -> mid emerald-sage -> deep emerald.
+ * Light one-shot scroll reveal: connecting line draws once, cards fade/rise stagger once.
  */
 export function LandingLearningPath() {
   const { learningPath } = LANDING_CONTENT
   const rootRef = useRef<HTMLElement>(null)
-  const [activeIndex, setActiveIndex] = useState(0)
 
   useGsapContext(rootRef, (gsap) => {
     const root = rootRef.current
     if (!root) return
 
     const rule = root.querySelector('[data-chapter-rule]')
-    const hLine = root.querySelector('[data-path-progress-x]')
-    const vLine = root.querySelector('[data-path-progress-y]')
-    const mm = gsap.matchMedia()
-
     if (rule) {
       gsap.fromTo(
         rule,
         { scaleX: 0 },
         {
           scaleX: 1,
-          duration: 0.72,
+          duration: 0.65,
           ease: 'power3.out',
           clearProps: 'transform',
-          scrollTrigger: { trigger: root, start: 'top 82%', once: true },
+          scrollTrigger: { trigger: root, start: 'top 84%', once: true },
         },
       )
     }
 
-    const updateProgress = (progress: number) => {
-      if (progress > 0.66) setActiveIndex(2)
-      else if (progress > 0.3) setActiveIndex(1)
-      else setActiveIndex(0)
-    }
-
+    const mm = gsap.matchMedia()
     mm.add('(min-width: 768px)', () => {
-      if (!hLine) return
-      gsap.fromTo(
-        hLine,
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: root,
-            start: 'top 68%',
-            end: 'bottom 60%',
-            scrub: 0.5,
-            onUpdate: (self) => updateProgress(self.progress),
+      const hLine = root.querySelector('[data-path-line-x]')
+      if (hLine) {
+        gsap.fromTo(
+          hLine,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.8,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: { trigger: root, start: 'top 78%', once: true },
           },
-        },
-      )
+        )
+      }
     })
 
     mm.add('(max-width: 767px)', () => {
-      if (!vLine) return
-      gsap.fromTo(
-        vLine,
-        { scaleY: 0 },
-        {
-          scaleY: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: root,
-            start: 'top 68%',
-            end: 'bottom 62%',
-            scrub: 0.5,
-            onUpdate: (self) => updateProgress(self.progress),
+      const vLine = root.querySelector('[data-path-line-y]')
+      if (vLine) {
+        gsap.fromTo(
+          vLine,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            duration: 0.8,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: { trigger: root, start: 'top 80%', once: true },
           },
+        )
+      }
+    })
+
+    const cards = root.querySelectorAll('[data-path-card]')
+    if (cards.length) {
+      gsap.fromTo(
+        cards,
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.56,
+          stagger: 0.11,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: cards[0], start: 'top 84%', once: true },
         },
       )
-    })
+    }
 
     return () => mm.revert()
   }, [])
@@ -565,15 +569,10 @@ export function LandingLearningPath() {
     <section
       ref={rootRef}
       id="path"
-      className="relative scroll-mt-20 overflow-hidden border-b border-sand bg-background py-16 sm:py-20 lg:py-24"
+      className="relative scroll-mt-20 overflow-hidden border-b border-sand bg-ivory py-16 sm:py-20 lg:py-24"
       aria-labelledby="path-heading"
     >
-      <GeometricPattern
-        opacity={0.045}
-        className="absolute inset-y-0 right-0 w-1/2 text-emerald-mid"
-      />
-
-      <Container width="marketing" className="relative z-10 space-y-12">
+      <Container width="marketing" className="relative z-10 space-y-10 sm:space-y-12">
         <ChapterHeader
           chapter={learningPath.chapter}
           eyebrow={learningPath.eyebrow}
@@ -583,79 +582,145 @@ export function LandingLearningPath() {
         />
 
         <div className="relative">
-          {/* Horizontal track (desktop/tablet) */}
+          {/* Thin horizontal connecting line (desktop/tablet) */}
           <div
             aria-hidden
-            className="absolute top-5 right-0 left-0 hidden h-0.5 bg-sand md:block"
+            className="absolute top-1.5 right-0 left-0 hidden h-px bg-sand md:block"
           />
           <div
-            data-path-progress-x
+            data-path-line-x
             aria-hidden
-            className="absolute top-5 right-0 left-0 hidden h-0.5 origin-left bg-emerald-mid will-change-transform md:block"
-          />
-
-          {/* Vertical track (phone) */}
-          <div
-            aria-hidden
-            className="absolute top-0 bottom-0 left-[19px] w-0.5 bg-sand md:hidden"
-          />
-          <div
-            data-path-progress-y
-            aria-hidden
-            className="absolute top-0 bottom-0 left-[19px] w-0.5 origin-top bg-emerald-mid will-change-transform md:hidden"
+            className="absolute top-1.5 right-0 left-0 hidden h-px origin-left bg-emerald-mid md:block"
           />
 
-          <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
-            {learningPath.levels.map((level, i) => {
-              const reached = i <= activeIndex
+          {/* Thin vertical connecting line (phone) */}
+          <div
+            aria-hidden
+            className="absolute top-2 bottom-6 left-[5px] w-px bg-sand md:hidden"
+          />
+          <div
+            data-path-line-y
+            aria-hidden
+            className="absolute top-2 bottom-6 left-[5px] w-px origin-top bg-emerald-mid md:hidden"
+          />
+
+          <ol className="grid gap-6 md:grid-cols-3 md:gap-5 lg:gap-7">
+            {learningPath.levels.map((entry) => {
+              const isLight = entry.tone === 'light'
+              const isMid = entry.tone === 'mid'
+              const isDeep = entry.tone === 'deep'
+
+              const arabicSize =
+                entry.arabicScale === 'letter'
+                  ? 'text-6xl leading-[1.08] lg:text-7xl'
+                  : entry.arabicScale === 'word'
+                    ? 'text-4xl leading-[1.28] md:text-[2.6rem] lg:text-[3.3rem]'
+                    : 'text-3xl leading-[1.4] md:text-[1.7rem] lg:text-[2.2rem]'
+
+              const cardStyle = isLight
+                ? { backgroundColor: '#F4EEE1', borderColor: '#DDD1BA' }
+                : isMid
+                  ? { backgroundColor: '#DCE8E1', borderColor: '#B5CBBF' }
+                  : { backgroundColor: '#0A3527', borderColor: '#0A3527' }
+
+              const dividerStyle = isLight
+                ? { borderColor: '#DDD1BA' }
+                : isMid
+                  ? { borderColor: '#BDD0C5' }
+                  : { borderColor: 'rgba(250, 247, 240, 0.2)' }
+
               return (
                 <li
-                  key={level.level}
-                  className="relative pl-14 md:pl-0"
+                  key={entry.index}
+                  className="relative pl-7 md:flex md:flex-col md:pl-0"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex(i)}
+                  {/* Minimal anchor dot aligned with the thin connecting line */}
+                  <span
+                    aria-hidden
                     className={cn(
-                      'absolute top-0 left-0 flex size-10 items-center justify-center rounded-full border-2 font-mono text-xs font-semibold transition-colors duration-300 md:static',
-                      reached
-                        ? 'border-emerald-deep bg-emerald-deep text-ivory'
-                        : 'border-sand bg-background text-muted-foreground',
+                      'absolute top-1.5 left-0 z-10 block size-3 shrink-0 rounded-full border-2 md:static md:mb-5',
+                      isLight && 'border-emerald-mid bg-ivory',
+                      isMid && 'border-emerald-mid bg-[#DCE8E1]',
+                      isDeep && 'border-emerald-deep bg-emerald-deep',
                     )}
-                  >
-                    {level.index}
-                  </button>
+                  />
 
-                  <div
+                  <article
+                    data-path-card
+                    style={cardStyle}
                     className={cn(
-                      'mt-0 rounded-xl border p-6 transition-[border-color,background-color,transform] duration-500 ease-out md:mt-6',
-                      reached
-                        ? 'border-emerald-mid bg-primary-wash'
-                        : 'border-sand bg-background',
+                      'flex h-full flex-col justify-between rounded-2xl border p-6 lg:p-8',
+                      isDeep ? 'text-ivory' : 'text-ink',
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold tracking-[0.12em] text-emerald-mid">
-                        {level.level}
+                    {/* Top editorial journal label & folio number */}
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span
+                        className={cn(
+                          'font-sans text-[11px] font-semibold tracking-[0.14em] uppercase',
+                          isDeep ? 'text-sand' : 'text-emerald-mid',
+                        )}
+                      >
+                        {entry.tag}
+                      </span>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'font-mono text-xs tabular-nums',
+                          isDeep ? 'text-ivory/55' : 'text-muted-foreground/75',
+                        )}
+                      >
+                        {entry.index}
+                      </span>
+                    </div>
+
+                    {/* Large Arabic specimen stage (equal height so titles align cleanly across desktop/tablet) */}
+                    <div
+                      style={dividerStyle}
+                      className="my-7 flex min-h-[8rem] flex-col items-center justify-center border-y py-5 text-center lg:my-8 lg:min-h-[9.5rem]"
+                    >
+                      <span
+                        dir="rtl"
+                        lang="ar"
+                        className={cn(
+                          'block select-none whitespace-nowrap font-normal',
+                          arabicSize,
+                          isDeep ? 'text-ivory' : 'text-emerald-deep',
+                        )}
+                        style={{ fontFamily: ARABIC_FONT }}
+                      >
+                        {entry.arabicExample}
                       </span>
                       <span
                         className={cn(
-                          'rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
-                          reached
-                            ? 'bg-emerald-deep text-ivory'
-                            : 'bg-secondary text-muted-foreground',
+                          'mt-3 font-sans text-xs tracking-wide',
+                          isDeep ? 'text-ivory/75' : 'text-muted-foreground',
                         )}
                       >
-                        {level.tag}
+                        {entry.arabicCaption}
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-2xl leading-[1.35] font-medium text-foreground">
-                      {level.title}
-                    </h3>
-                    <p className="mt-1.5 text-base leading-[1.65] text-muted-foreground">
-                      {level.line}
-                    </p>
-                  </div>
+
+                    {/* Editorial serif headline & short Bangla capability line */}
+                    <div>
+                      <h3
+                        className={cn(
+                          'font-display text-2xl leading-[1.32] font-medium lg:text-[1.75rem]',
+                          isDeep ? 'text-ivory' : 'text-ink',
+                        )}
+                      >
+                        {entry.title}
+                      </h3>
+                      <p
+                        className={cn(
+                          'mt-2 font-sans text-[15px] leading-[1.68]',
+                          isDeep ? 'text-ivory/82' : 'text-muted-foreground',
+                        )}
+                      >
+                        {entry.line}
+                      </p>
+                    </div>
+                  </article>
                 </li>
               )
             })}

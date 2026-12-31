@@ -5,6 +5,7 @@ import {
   Hind_Siliguri,
   Inter,
   Newsreader,
+  Noto_Naskh_Arabic,
   Noto_Serif_Bengali,
 } from 'next/font/google'
 
@@ -38,6 +39,13 @@ const notoSerifBengali = Noto_Serif_Bengali({
 const hindSiliguri = Hind_Siliguri({
   subsets: ['bengali', 'latin'],
   variable: '--font-bn-sans',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
+})
+
+const notoNaskhArabic = Noto_Naskh_Arabic({
+  subsets: ['arabic'],
+  variable: '--font-ar-display',
   display: 'swap',
   weight: ['400', '500', '600', '700'],
 })
@@ -81,7 +89,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${newsreader.variable} ${notoSerifBengali.variable} ${hindSiliguri.variable} ${geistMono.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${notoSerifBengali.variable} ${hindSiliguri.variable} ${notoNaskhArabic.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-svh font-sans antialiased">

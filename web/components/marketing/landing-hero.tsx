@@ -14,8 +14,8 @@ import { usePublicAuth } from '@/lib/use-public-auth'
 /**
  * 1. Hero:
  * - Large subtle Arabic-inspired calligraphy stroke SVG drawn on load
- * - Bespoke live-class scene inside arch window with scroll-scrubbed parallax (desktop)
- * - Floating editorial chips overlapping arch edge with gentle transform loops
+ * - Premium tab/app-window Arabic live audio class scene with desktop scroll parallax
+ * - Floating Arabic word & Bangla question chips with gentle transform loops
  * - Minimal scroll cue
  */
 export function LandingHero() {
@@ -37,10 +37,10 @@ export function LandingHero() {
     const eyebrow = root.querySelector('[data-hero-eyebrow]')
     const subline = root.querySelector('[data-hero-subline]')
     const ctas = root.querySelectorAll('[data-hero-cta]')
-    const arch = root.querySelector('[data-hero-arch]')
-    const sceneInner = root.querySelector('[data-hero-scene-inner]')
+    const heroWindow = root.querySelector('[data-hero-window]')
     const sceneTopbar = root.querySelector('[data-scene-topbar]')
-    const sceneTeacher = root.querySelector('[data-scene-teacher]')
+    const sceneBoard = root.querySelector('[data-scene-board]')
+    const sceneVoice = root.querySelector('[data-scene-voice]')
     const sceneStudents = root.querySelectorAll('[data-scene-student]')
     const heroChips = root.querySelectorAll('[data-hero-chip]')
     const waveBars = root.querySelectorAll<HTMLElement>('[data-scene-wave]')
@@ -136,34 +136,42 @@ export function LandingHero() {
           0.34,
         )
       }
-      if (arch) {
+      if (heroWindow) {
         tl.fromTo(
-          arch,
+          heroWindow,
           { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 0.75, clearProps: 'transform,opacity' },
+          { opacity: 1, y: 0, duration: 0.72, clearProps: 'transform,opacity' },
           0.12,
         )
       }
       if (sceneTopbar) {
         tl.fromTo(
           sceneTopbar,
-          { opacity: 0, y: 8 },
-          { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' },
-          0.24,
+          { opacity: 0, y: 6 },
+          { opacity: 1, y: 0, duration: 0.4, clearProps: 'transform,opacity' },
+          0.22,
         )
       }
-      if (sceneTeacher) {
+      if (sceneBoard) {
         tl.fromTo(
-          sceneTeacher,
-          { opacity: 0, y: 14, scale: 0.98 },
+          sceneBoard,
+          { opacity: 0, y: 12, scale: 0.985 },
           {
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.6,
+            duration: 0.56,
             clearProps: 'transform,opacity',
           },
-          0.3,
+          0.28,
+        )
+      }
+      if (sceneVoice) {
+        tl.fromTo(
+          sceneVoice,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.46, clearProps: 'transform,opacity' },
+          0.38,
         )
       }
       if (sceneStudents.length) {
@@ -173,11 +181,11 @@ export function LandingHero() {
           {
             opacity: 1,
             y: 0,
-            duration: 0.45,
-            stagger: 0.06,
+            duration: 0.42,
+            stagger: 0.055,
             clearProps: 'transform,opacity',
           },
-          0.42,
+          0.44,
         )
       }
       if (heroChips.length) {
@@ -189,38 +197,37 @@ export function LandingHero() {
             y: 0,
             scale: 1,
             duration: 0.48,
-            stagger: 0.08,
+            stagger: 0.1,
             clearProps: 'transform,opacity',
           },
-          0.42,
+          0.54,
         )
       }
 
       // Continuous gentle floating loops on inner wrappers (different speeds, transform only)
       const floatConfigs = [
-        { y: -6, duration: 3.4 },
-        { y: 5, duration: 4.3 },
-        { y: -5, duration: 3.9 },
+        { y: -6, duration: 3.5 },
+        { y: 5, duration: 4.4 },
       ]
       chipFloats.forEach((el, idx) => {
         const cfg = floatConfigs[idx % floatConfigs.length] ?? { y: -5, duration: 3.8 }
         gsap.to(el, {
           y: cfg.y,
           duration: cfg.duration,
-          delay: 0.9 + idx * 0.2,
+          delay: 0.95 + idx * 0.25,
           repeat: -1,
           yoyo: true,
           ease: 'sine.inOut',
         })
       })
 
-      // Layered parallax inside arch window on scroll
-      if (sceneInner) {
+      // Subtle scroll parallax on the app window
+      if (heroWindow) {
         gsap.fromTo(
-          sceneInner,
-          { yPercent: -2 },
+          heroWindow,
+          { y: 0 },
           {
-            yPercent: 5,
+            y: -18,
             ease: 'none',
             scrollTrigger: {
               trigger: root,
@@ -271,20 +278,28 @@ export function LandingHero() {
           0.22,
         )
       }
-      if (arch) {
+      if (heroWindow) {
         tl.fromTo(
-          arch,
+          heroWindow,
           { opacity: 0 },
           { opacity: 1, duration: 0.55, clearProps: 'opacity' },
           0.18,
         )
       }
-      if (sceneTeacher) {
+      if (sceneBoard) {
         tl.fromTo(
-          sceneTeacher,
+          sceneBoard,
           { opacity: 0, y: 8 },
-          { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' },
-          0.26,
+          { opacity: 1, y: 0, duration: 0.42, clearProps: 'transform,opacity' },
+          0.24,
+        )
+      }
+      if (sceneVoice) {
+        tl.fromTo(
+          sceneVoice,
+          { opacity: 0, y: 6 },
+          { opacity: 1, y: 0, duration: 0.36, clearProps: 'transform,opacity' },
+          0.3,
         )
       }
       if (sceneStudents.length) {

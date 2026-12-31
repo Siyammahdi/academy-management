@@ -1,8 +1,8 @@
 /**
- * Single source of truth for all public landing page copy and media slots.
+ * Single source of truth for all public landing page copy & media slots (Bangla-first).
  *
- * Replace placeholder slot strings below when final client copy is ready —
- * no layout or component changes required.
+ * Replace placeholder Bangla strings below when final client copy arrives.
+ * English is kept only for the brand name and natural nouns (Zoom, Telegram, SSLCommerz).
  */
 
 export interface LandingNavLink {
@@ -14,20 +14,18 @@ export interface LandingLevelSlot {
   index: string
   level: string
   title: string
-  description: string
+  line: string
 }
 
 export interface LandingDaySlot {
   day: string
   channel: 'Zoom' | 'Telegram' | 'Practice' | 'Rest'
-  title: string
-  timeSlot: string
+  label: string
 }
 
 export interface LandingStepSlot {
   index: string
   title: string
-  description: string
 }
 
 export interface LandingFaqSlot {
@@ -44,248 +42,180 @@ export const LANDING_CONTENT = {
   nav: {
     /** Strictly 3 links max + 1 CTA. */
     links: [
-      { href: '/#programs', label: 'Programs' },
-      { href: '/#path', label: 'Path' },
-      { href: '/pay', label: 'Pay fees' },
+      { href: '/#programs', label: 'কোর্সসমূহ' },
+      { href: '/#path', label: 'পাঠ্যক্রম' },
+      { href: '/pay', label: 'ফি পরিশোধ' },
     ] as LandingNavLink[],
-    ctaLabel: 'Register',
-    portalLabel: 'Portal',
+    ctaLabel: 'নিবন্ধন',
+    portalLabel: 'পোর্টাল',
   },
 
   hero: {
     eyebrow: 'An Nahda Academy',
-    /** Two-line serif display headline slot. */
-    headlineLines: [
-      'Structured Arabic study,',
-      'guided in live small batches.',
-    ],
-    subline:
-      'Subline slot — replace with the academy’s concise introduction explaining who this program is for and how live Zoom and Telegram classes work.',
-    primaryCta: { label: 'View open batches', href: '#programs' },
-    secondaryCta: { label: 'Student login', href: '/login' },
+    headlineLines: ['লাইভ ছোট ব্যাচে', 'গোছানো আরবি শিক্ষা'],
+    subline: 'Zoom-এ লাইভ ক্লাস, Telegram-এ নিয়মিত অনুশীলন।',
+    primaryCta: { label: 'খোলা ব্যাচ দেখুন', href: '#programs' },
+    secondaryCta: { label: 'লগইন', href: '/login' },
     image: {
       src: '/marketing/academy-primary.jpg',
-      alt: 'Classical Arabic manuscript page',
-      caption: 'Visual slot — replace with final hero photograph or course artwork',
+      alt: 'প্রাচীন আরবি পাণ্ডুলিপি',
     },
   },
 
   trustStrip: [
-    'Live Zoom classes',
-    'Daily Telegram practice',
-    'Small cohort batches',
-    'Asia/Dhaka schedule',
+    'Zoom লাইভ ক্লাস',
+    'Telegram অনুশীলন',
+    'ছোট ব্যাচ',
+    'ঢাকা সময় (BST)',
   ],
 
   contrast: {
-    chapter: '01',
-    eyebrow: 'Method',
-    heading: 'Why live batches replace recorded libraries',
+    chapter: '০১',
+    eyebrow: 'পদ্ধতি',
+    heading: 'রেকর্ডেড নয়, লাইভ ব্যাচ',
+    line: 'ভিডিও জমে থাকে; লাইভ ক্লাস এগিয়ে নেয়।',
+    image: {
+      src: '/marketing/program-arabic.jpg',
+      alt: 'আরবি ক্যালিগ্রাফি রিলিফ',
+    },
     problem: {
-      label: 'The problem',
-      title: 'Recorded courses stall without guidance',
-      points: [
-        'Problem point slot — videos pile up with no fixed class rhythm.',
-        'Problem point slot — no teacher hears your recitation or corrects mistakes.',
-        'Problem point slot — easy to fall behind with no cohort accountability.',
-      ],
+      label: 'সমস্যা',
+      title: 'রেকর্ডেড কোর্স',
+      points: ['নির্ধারিত সময় নেই', 'সরাসরি সংশোধন নেই', 'ধারাবাহিকতা থাকে না'],
     },
     solution: {
-      label: 'The approach',
-      title: 'Live small batches keep you steady',
-      points: [
-        'Solution point slot — scheduled live sessions on Zoom with your teacher.',
-        'Solution point slot — guided practice and follow-up in Telegram between classes.',
-        'Solution point slot — one clear enrollment and monthly fee schedule.',
-      ],
+      label: 'সমাধান',
+      title: 'লাইভ ছোট ব্যাচ',
+      points: ['নির্ধারিত Zoom ক্লাস', 'শিক্ষকের তত্ত্বাবধান', 'Telegram অনুশীলন'],
     },
   },
 
   learningPath: {
-    chapter: '02',
-    eyebrow: 'Learning path',
-    heading: 'From foundation to fluency',
-    intro:
-      'Intro slot — brief note explaining how students move step by step across levels.',
+    chapter: '০২',
+    eyebrow: 'পাঠ্যক্রম',
+    heading: 'তিন ধাপের পথ',
+    line: 'শুরু থেকে সাবলীল পাঠ পর্যন্ত।',
     levels: [
       {
-        index: '01',
-        level: 'Basic',
-        title: 'Foundation level title slot',
-        description:
-          'Level description slot — summarize reading, script, core vocabulary, and pronunciation outcomes.',
+        index: '০১',
+        level: 'বেসিক',
+        title: 'ভিত্তি পর্যায়',
+        line: 'হরফ, পড়া ও মৌলিক শব্দভান্ডার।',
       },
       {
-        index: '02',
-        level: 'Intermediate',
-        title: 'Intermediate level title slot',
-        description:
-          'Level description slot — summarize grammar, guided comprehension, and structured writing practice.',
+        index: '০২',
+        level: 'ইন্টারমিডিয়েট',
+        title: 'মাঝারি পর্যায়',
+        line: 'ব্যাকরণ ও বুঝে পড়ার চর্চা।',
       },
       {
-        index: '03',
-        level: 'Advanced',
-        title: 'Advanced level title slot',
-        description:
-          'Level description slot — summarize classical texts, fluent analysis, and independent study readiness.',
+        index: '০৩',
+        level: 'অ্যাডভান্সড',
+        title: 'উচ্চতর পর্যায়',
+        line: 'মূল আরবি পাঠ ও বিশ্লেষণ।',
       },
     ] as LandingLevelSlot[],
   },
 
   weekRoutine: {
-    chapter: '03',
-    eyebrow: 'A week here',
-    heading: 'A steady weekly rhythm',
-    intro:
-      'Intro slot — replace with the academy’s actual class cadence (Asia/Dhaka time).',
+    chapter: '০৩',
+    eyebrow: 'সাপ্তাহিক রুটিন',
+    heading: 'সপ্তাহের ছন্দ',
+    line: 'ক্লাস ও অনুশীলনের সহজ বিভাজন।',
+    image: {
+      src: '/marketing/journey.jpg',
+      alt: 'মসজিদে নববি সবুজ গম্বুজ',
+    },
     days: [
-      {
-        day: 'Sun',
-        channel: 'Zoom',
-        title: 'Live class slot',
-        timeSlot: 'Time slot (BST)',
-      },
-      {
-        day: 'Mon',
-        channel: 'Telegram',
-        title: 'Practice prompt slot',
-        timeSlot: 'Async check-in',
-      },
-      {
-        day: 'Tue',
-        channel: 'Zoom',
-        title: 'Live class slot',
-        timeSlot: 'Time slot (BST)',
-      },
-      {
-        day: 'Wed',
-        channel: 'Telegram',
-        title: 'Review & Q&A slot',
-        timeSlot: 'Async check-in',
-      },
-      {
-        day: 'Thu',
-        channel: 'Zoom',
-        title: 'Live class slot',
-        timeSlot: 'Time slot (BST)',
-      },
-      {
-        day: 'Fri',
-        channel: 'Rest',
-        title: 'Weekly pause',
-        timeSlot: 'Revision at own pace',
-      },
-      {
-        day: 'Sat',
-        channel: 'Practice',
-        title: 'Recap slot',
-        timeSlot: 'Prepare for Sunday',
-      },
+      { day: 'রবি', channel: 'Zoom', label: 'লাইভ ক্লাস' },
+      { day: 'সোম', channel: 'Telegram', label: 'অনুশীলন' },
+      { day: 'মঙ্গল', channel: 'Zoom', label: 'লাইভ ক্লাস' },
+      { day: 'বুধ', channel: 'Telegram', label: 'প্রশ্নোত্তর' },
+      { day: 'বৃহঃ', channel: 'Zoom', label: 'লাইভ ক্লাস' },
+      { day: 'শুক্র', channel: 'Rest', label: 'বিরতি' },
+      { day: 'শনি', channel: 'Practice', label: 'পুনরাবৃত্তি' },
     ] as LandingDaySlot[],
   },
 
   teacher: {
-    chapter: '04',
-    eyebrow: 'Teacher',
-    heading: 'Led by your instructor',
-    /** Drop a portrait path under /public/marketing/ and set it here. */
+    chapter: '০৪',
+    eyebrow: 'শিক্ষক',
+    heading: 'আপনার শিক্ষক',
+    line: 'প্রতিটি ব্যাচে সরাসরি তত্ত্বাবধান।',
     photoSrc: null as string | null,
-    photoAlt: 'Lead instructor portrait slot',
-    photoPlaceholder: 'Teacher photo slot',
-    name: 'Instructor name slot',
-    role: 'Role / title slot',
-    bio: 'Bio slot — replace with the teacher’s academic background, years of teaching, and approach to live classes.',
-    credentials: [
-      'Credential slot one',
-      'Credential slot two',
-      'Credential slot three',
-    ],
+    photoAlt: 'শিক্ষকের ছবির স্থান',
+    photoPlaceholder: 'শিক্ষকের ছবি',
+    name: 'শিক্ষকের নাম (স্লট)',
+    role: 'পদবি ও পরিচয় (স্লট)',
+    bio: 'সংক্ষিপ্ত পরিচিতি — চূড়ান্ত তথ্য এখানে বসবে।',
   },
 
   programs: {
-    chapter: '05',
-    eyebrow: 'Programs',
-    heading: 'Open batches',
-    intro: 'Live batches currently open for enrollment from the academy catalog.',
-    emptyLine: 'No batches are open for enrollment right now.',
-    loadingLine: 'Loading open batches…',
-    errorLine: 'Open batches could not be loaded right now.',
-    enrollLabel: 'Enroll',
-    fullLabel: 'Batch full',
-    seatsLeftSuffix: 'seats left',
-    entryLabel: 'Entry fee',
-    monthlyLabel: 'Monthly fee',
-    startsLabel: 'Starts',
+    chapter: '০৫',
+    eyebrow: 'কোর্সসমূহ',
+    heading: 'খোলা ব্যাচ',
+    line: 'বর্তমানে ভর্তির জন্য খোলা ব্যাচসমূহ।',
+    emptyLine: 'এই মুহূর্তে কোনো ব্যাচে ভর্তি খোলা নেই।',
+    loadingLine: 'লোড হচ্ছে…',
+    errorLine: 'তথ্য লোড করা যায়নি।',
+    enrollLabel: 'ভর্তি হোন',
+    fullLabel: 'আসন পূর্ণ',
+    seatsLeftSuffix: 'টি আসন',
+    entryLabel: 'ভর্তি ফি',
+    monthlyLabel: 'মাসিক ফি',
+    startsLabel: 'শুরু',
   },
 
   joinSteps: {
-    eyebrow: 'How to join',
-    heading: 'Three short steps',
+    eyebrow: 'ভর্তি প্রক্রিয়া',
+    heading: 'তিনটি সহজ ধাপ',
+    line: 'নিবন্ধন থেকে ক্লাসে যোগদান।',
     steps: [
-      {
-        index: '01',
-        title: 'Choose an open batch',
-        description:
-          'Step slot — review start date, available seats, and batch fee.',
-      },
-      {
-        index: '02',
-        title: 'Register & pay',
-        description:
-          'Step slot — create your student account and complete payment via SSLCommerz or manual fallback.',
-      },
-      {
-        index: '03',
-        title: 'Join your cohort',
-        description:
-          'Step slot — receive your Zoom and Telegram access once enrollment is confirmed.',
-      },
+      { index: '০১', title: 'ব্যাচ বেছে নিন' },
+      { index: '০২', title: 'SSLCommerz বা ম্যানুয়াল পেমেন্ট' },
+      { index: '০৩', title: 'Zoom ও Telegram-এ যুক্ত হোন' },
     ] as LandingStepSlot[],
   },
 
   faq: {
-    eyebrow: 'FAQ',
-    heading: 'Common questions',
+    eyebrow: 'প্রশ্নোত্তর',
+    heading: 'সাধারণ প্রশ্ন',
+    line: 'চূড়ান্ত উত্তর পরে যুক্ত হবে।',
     items: [
       {
-        question: 'Question slot 01 — Where are classes held?',
-        answer:
-          'Answer slot — replace with final wording confirming live classes run on Zoom with follow-up on Telegram.',
+        question: 'ক্লাস কোথায় হয়?',
+        answer: 'সব লাইভ ক্লাস Zoom-এ এবং অনুশীলন Telegram-এ হয়।',
       },
       {
-        question: 'Question slot 02 — How do enrollment and monthly payments work?',
-        answer:
-          'Answer slot — replace with final wording covering SSLCommerz online payment, manual verification fallback, and monthly due window.',
+        question: 'ফি কীভাবে পরিশোধ করব?',
+        answer: 'SSLCommerz-এর মাধ্যমে অনলাইনে অথবা ম্যানুয়াল পেমেন্টে পরিশোধ করা যায়।',
       },
       {
-        question: 'Question slot 03 — Can a guardian pay without logging in?',
-        answer:
-          'Answer slot — replace with final wording noting guests can pay open dues via the Pay fees page using student ID, phone, or email.',
+        question: 'অভিভাবক কি লগইন ছাড়া ফি দিতে পারবেন?',
+        answer: 'হ্যাঁ, “ফি পরিশোধ” পেজ থেকে স্টুডেন্ট আইডি, ফোন বা ইমেইল দিয়ে দেওয়া যায়।',
       },
       {
-        question: 'Question slot 04 — Which level should I start with?',
-        answer:
-          'Answer slot — replace with final placement or beginner guidance from the teacher.',
+        question: 'কোন লেভেল থেকে শুরু করব?',
+        answer: 'নতুনদের জন্য বেসিক লেভেল দিয়ে শুরু করা সহজ।',
       },
     ] as LandingFaqSlot[],
   },
 
   finalCta: {
-    eyebrow: 'Enrollment',
-    heading: 'Ready to begin with the next batch?',
-    body: 'Closing line slot — replace with a calm one-sentence invitation to register or check open batches.',
-    primaryLabel: 'Create student account',
+    eyebrow: 'ভর্তি চলছে',
+    heading: 'পরবর্তী ব্যাচে যুক্ত হোন',
+    line: 'আসন সীমিত — আজই নিবন্ধন করুন।',
+    primaryLabel: 'নিবন্ধন করুন',
     primaryHref: '/register',
   },
 
   footer: {
-    tagline:
-      'Enrollment and fee records for live Zoom and Telegram classes, on Asia/Dhaka time.',
+    tagline: 'Zoom ও Telegram লাইভ ক্লাসের ভর্তি ও ফি পোর্টাল।',
     contactEmail: 'annahda.net@gmail.com',
     contactPhone: '+880 1717-215070',
     contactPhoneHref: '+8801717215070',
-    addressLine: 'House 32, Road 1, Aram Model Town, Mohammadpur, Dhaka-1207',
+    addressLine: 'বাড়ি ৩২, রোড ১, আরাম মডেল টাউন, মোহাম্মদপুর, ঢাকা-১২০৭',
     tradeLicense: '002806 · 07-084-002806',
-    paymentBannerAlt: 'Supported SSLCommerz payment methods',
+    paymentBannerAlt: 'SSLCommerz payment methods',
   },
 } as const

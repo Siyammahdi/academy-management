@@ -11,7 +11,7 @@ import { LANDING_CONTENT } from '@/lib/marketing/landing-content'
 import { usePublicAuth } from '@/lib/use-public-auth'
 
 /**
- * Clean public header: logo, strictly 3 links max, 1 CTA.
+ * Clean Bangla-first public header: logo, 3 links max, 1 CTA.
  * Solid ivory surface with a warm sand bottom rule — no glassmorphism.
  */
 export function SiteHeader() {
@@ -26,7 +26,7 @@ export function SiteHeader() {
     : LANDING_CONTENT.nav.ctaLabel
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="landing-bn sticky top-0 z-40 border-b border-border bg-background">
       <Container width="marketing">
         <div className="flex h-16 items-center justify-between gap-4 sm:h-18">
           <Link
@@ -34,21 +34,23 @@ export function SiteHeader() {
             className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-foreground"
           >
             <AcademyLogo size={34} decorative priority />
-            <span className="hidden sm:inline">
+            <span className="hidden font-sans sm:inline">
               {LANDING_CONTENT.brand.name}
             </span>
-            <span className="sm:hidden">{LANDING_CONTENT.brand.shortName}</span>
+            <span className="font-sans sm:hidden">
+              {LANDING_CONTENT.brand.shortName}
+            </span>
           </Link>
 
           <nav
             className="hidden items-center gap-8 md:flex"
-            aria-label="Primary"
+            aria-label="প্রধান নেভিগেশন"
           >
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium text-muted-foreground transition-colors duration-300 hover:text-primary-strong"
+                className="text-[15px] font-medium text-muted-foreground transition-colors duration-300 hover:text-primary-strong"
               >
                 {link.label}
               </Link>
@@ -58,7 +60,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              className="hidden min-h-10 rounded-md px-5 sm:inline-flex"
+              className="hidden min-h-10 rounded-md px-5 text-[15px] sm:inline-flex"
               render={<Link href={ctaHref} />}
             >
               {ctaLabel}
@@ -68,7 +70,7 @@ export function SiteHeader() {
               variant="ghost"
               size="icon"
               className="md:hidden"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
             >
@@ -83,7 +85,7 @@ export function SiteHeader() {
           <Container width="marketing">
             <nav
               className="flex flex-col gap-1 py-3"
-              aria-label="Mobile navigation"
+              aria-label="মোবাইল নেভিগেশন"
             >
               {navLinks.map((link) => (
                 <Link
@@ -96,7 +98,7 @@ export function SiteHeader() {
                 </Link>
               ))}
               <Button
-                className="mt-2 mb-2 min-h-11 rounded-md"
+                className="mt-2 mb-2 min-h-11 rounded-md text-base"
                 render={<Link href={ctaHref} />}
                 onClick={() => setMenuOpen(false)}
               >

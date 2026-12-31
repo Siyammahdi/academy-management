@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRightIcon } from 'lucide-react'
 
+import { GeometricPattern } from '@/components/marketing/geometric-pattern'
 import { Container } from '@/components/layout/container'
 import { Button } from '@/components/ui/button'
 import { LANDING_CONTENT } from '@/lib/marketing/landing-content'
@@ -12,10 +13,8 @@ import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { usePublicAuth } from '@/lib/use-public-auth'
 
 /**
- * Hero: deep emerald #0A3527 panel.
- * Left: oversized serif headline (line-mask reveal), subline, 1 primary + 1 secondary CTA.
- * Right: arch-shaped image visual (scale/opacity reveal).
- * Uses fromTo with clearProps so StrictMode double-mounts never leave elements at opacity 0.
+ * Hero: deep emerald #0A3527 panel with subtle geometric pattern accent.
+ * Bangla serif headline tuned with generous line-height & mask padding so matra/kar never clip.
  */
 export function LandingHero() {
   const { hero } = LANDING_CONTENT
@@ -25,7 +24,7 @@ export function LandingHero() {
   const secondaryHref =
     auth.ready && auth.authenticated ? auth.homeHref : hero.secondaryCta.href
   const secondaryLabel =
-    auth.ready && auth.authenticated ? 'Open portal' : hero.secondaryCta.label
+    auth.ready && auth.authenticated ? 'পোর্টাল' : hero.secondaryCta.label
 
   useGsapContext(rootRef, (gsap) => {
     const root = rootRef.current
@@ -52,7 +51,7 @@ export function LandingHero() {
       if (lines.length) {
         tl.fromTo(
           lines,
-          { yPercent: 100, opacity: 0 },
+          { yPercent: 95, opacity: 0 },
           {
             yPercent: 0,
             opacity: 1,
@@ -66,19 +65,19 @@ export function LandingHero() {
       if (subline) {
         tl.fromTo(
           subline,
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.68, clearProps: 'transform,opacity' },
+          { y: 14, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, clearProps: 'transform,opacity' },
           0.26,
         )
       }
       if (ctas.length) {
         tl.fromTo(
           ctas,
-          { y: 14, opacity: 0 },
+          { y: 12, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.62,
+            duration: 0.6,
             stagger: 0.08,
             clearProps: 'transform,opacity',
           },
@@ -88,7 +87,7 @@ export function LandingHero() {
       if (arch) {
         tl.fromTo(
           arch,
-          { opacity: 0, y: 18 },
+          { opacity: 0, y: 16 },
           { opacity: 1, y: 0, duration: 0.78, clearProps: 'transform,opacity' },
           0.14,
         )
@@ -96,7 +95,7 @@ export function LandingHero() {
       if (archImg) {
         tl.fromTo(
           archImg,
-          { scale: 1.07 },
+          { scale: 1.06 },
           { scale: 1, duration: 0.85, clearProps: 'transform' },
           0.14,
         )
@@ -157,26 +156,34 @@ export function LandingHero() {
   return (
     <section
       ref={rootRef}
-      className="bg-emerald-deep text-ivory"
+      className="relative overflow-hidden bg-emerald-deep text-ivory"
       aria-labelledby="hero-heading"
     >
-      <Container width="marketing" className="py-12 sm:py-16 lg:py-20">
+      <GeometricPattern
+        opacity={0.07}
+        className="absolute inset-0 text-sand"
+      />
+
+      <Container
+        width="marketing"
+        className="relative z-10 py-14 sm:py-16 lg:py-20"
+      >
         <div className="grid items-center gap-10 md:grid-cols-12 md:gap-10 lg:gap-16">
-          {/* Left editorial column */}
+          {/* Left column */}
           <div className="md:col-span-7">
             <p
               data-hero-eyebrow
-              className="text-xs font-medium tracking-[0.2em] text-ivory/75 uppercase"
+              className="font-sans text-xs font-medium tracking-[0.2em] text-ivory/75 uppercase"
             >
               {hero.eyebrow}
             </p>
 
             <h1
               id="hero-heading"
-              className="mt-5 font-display text-[2.6rem] leading-[1.04] font-normal tracking-[-0.02em] text-balance text-ivory sm:text-[3.4rem] lg:text-[4.35rem]"
+              className="mt-5 font-display text-[2.5rem] leading-[1.32] font-medium text-ivory sm:text-[3.35rem] lg:text-[4.2rem]"
             >
               {hero.headlineLines.map((line) => (
-                <span key={line} className="block overflow-hidden pb-1">
+                <span key={line} className="block overflow-hidden pt-1 pb-2">
                   <span data-hero-line className="block will-change-transform">
                     {line}
                   </span>
@@ -186,7 +193,7 @@ export function LandingHero() {
 
             <p
               data-hero-subline
-              className="mt-5 max-w-xl text-base leading-[1.7] text-ivory/80 sm:text-lg"
+              className="mt-4 max-w-lg text-lg leading-[1.7] text-ivory/80 sm:text-xl"
             >
               {hero.subline}
             </p>
@@ -195,7 +202,7 @@ export function LandingHero() {
               <div data-hero-cta>
                 <Button
                   size="lg"
-                  className="min-h-12 w-full rounded-md bg-ivory px-7 text-sm font-semibold text-emerald-deep hover:bg-sand sm:w-auto sm:text-base"
+                  className="min-h-12 w-full rounded-md bg-ivory px-7 text-base font-semibold text-emerald-deep hover:bg-sand sm:w-auto"
                   render={<Link href={hero.primaryCta.href} />}
                 >
                   {hero.primaryCta.label}
@@ -206,7 +213,7 @@ export function LandingHero() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="min-h-12 w-full rounded-md border-ivory/35 bg-transparent px-7 text-sm font-medium text-ivory hover:bg-ivory/10 hover:text-ivory sm:w-auto sm:text-base"
+                  className="min-h-12 w-full rounded-md border-ivory/35 bg-transparent px-7 text-base font-medium text-ivory hover:bg-ivory/10 hover:text-ivory sm:w-auto"
                   render={<Link href={secondaryHref} />}
                 >
                   {secondaryLabel}
@@ -217,25 +224,22 @@ export function LandingHero() {
 
           {/* Right arch visual */}
           <div className="md:col-span-5">
-            <figure
+            <div
               data-hero-arch
-              className="mx-auto max-w-sm md:mr-0 md:ml-auto lg:max-w-[23.5rem]"
+              className="mx-auto max-w-xs sm:max-w-sm md:mr-0 md:ml-auto lg:max-w-[23.5rem]"
             >
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-ivory/25 bg-emerald-mid">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-ivory/30 bg-emerald-mid">
                 <Image
                   data-hero-arch-img
                   src={hero.image.src}
                   alt={hero.image.alt}
                   fill
                   priority
-                  sizes="(min-width: 1024px) 376px, (min-width: 768px) 40vw, 90vw"
+                  sizes="(min-width: 1024px) 376px, (min-width: 768px) 40vw, 85vw"
                   className="object-cover will-change-transform"
                 />
               </div>
-              <figcaption className="mt-3 text-center text-xs text-ivory/60 md:text-right">
-                {hero.image.caption}
-              </figcaption>
-            </figure>
+            </div>
           </div>
         </div>
       </Container>

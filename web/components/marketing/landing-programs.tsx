@@ -15,9 +15,7 @@ import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { cn } from '@/lib/utils'
 
 /**
- * 8. Chapter 05 — Programs: real open batches from API as normal course cards.
- * Ivory cards, warm sand border, minimal shadow, hover subtle lift + emerald border.
- * Zero hardcoded courses, fees, or stats.
+ * 8. Chapter 05 — Programs: real open batches from API as clean ivory course cards.
  */
 export function LandingPrograms() {
   const { programs } = LANDING_CONTENT
@@ -35,12 +33,17 @@ export function LandingPrograms() {
       const cards = root.querySelectorAll('[data-program-card]')
 
       if (rule) {
-        gsap.from(rule, {
-          scaleX: 0,
-          duration: 0.75,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: root, start: 'top 82%', once: true },
-        })
+        gsap.fromTo(
+          rule,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.72,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: { trigger: root, start: 'top 82%', once: true },
+          },
+        )
       }
       if (cards.length) {
         gsap.fromTo(
@@ -65,30 +68,30 @@ export function LandingPrograms() {
     <section
       ref={rootRef}
       id="programs"
-      className="scroll-mt-20 border-b border-sand bg-background py-20 sm:py-24 lg:py-28"
+      className="scroll-mt-20 border-b border-sand bg-background py-16 sm:py-20 lg:py-24"
       aria-labelledby="programs-heading"
     >
-      <Container width="marketing" className="space-y-12">
-        <div className="space-y-4">
-          <span className="block text-xs font-medium tracking-[0.2em] text-emerald-mid uppercase">
+      <Container width="marketing" className="space-y-10">
+        <div className="space-y-3">
+          <span className="block text-xs font-semibold tracking-[0.14em] text-emerald-mid">
             {programs.eyebrow}
           </span>
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
             <span
               aria-hidden
-              className="font-mono text-sm tracking-widest text-emerald-mid"
+              className="font-mono text-sm font-medium tracking-wider text-emerald-mid"
             >
               {programs.chapter}
             </span>
             <h2
               id="programs-heading"
-              className="font-display text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-foreground sm:text-4xl lg:text-5xl"
+              className="font-display text-3xl leading-[1.3] font-medium text-foreground sm:text-4xl lg:text-[2.75rem]"
             >
               {programs.heading}
             </h2>
           </div>
-          <p className="max-w-2xl text-base leading-[1.7] text-muted-foreground sm:text-lg">
-            {programs.intro}
+          <p className="max-w-xl text-base leading-[1.7] text-muted-foreground sm:text-lg">
+            {programs.line}
           </p>
           <div
             data-chapter-rule
@@ -139,13 +142,13 @@ export function LandingPrograms() {
                   />
 
                   <div className="flex flex-1 flex-col gap-5 p-6">
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {levelLabel ? (
-                        <p className="text-xs font-medium tracking-[0.18em] text-emerald-mid uppercase">
+                        <p className="text-xs font-semibold tracking-[0.12em] text-emerald-mid">
                           {levelLabel}
                         </p>
                       ) : null}
-                      <h3 className="font-display text-2xl leading-snug font-normal text-foreground">
+                      <h3 className="font-display text-2xl leading-[1.35] font-medium text-foreground">
                         {courseTitle}
                       </h3>
                       <p className="text-sm text-muted-foreground">
@@ -155,48 +158,46 @@ export function LandingPrograms() {
 
                     <dl className="grid grid-cols-2 gap-4 border-t border-sand pt-4 text-sm">
                       <div>
-                        <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                        <dt className="text-xs text-muted-foreground">
                           {programs.startsLabel}
                         </dt>
-                        <dd className="mt-1 font-medium tabular-nums text-foreground">
+                        <dd className="mt-0.5 font-sans font-medium tabular-nums text-foreground">
                           {formatDate(batch.courseStartDate)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs tracking-wide text-muted-foreground uppercase">
-                          Seats
-                        </dt>
+                        <dt className="text-xs text-muted-foreground">আসন</dt>
                         <dd
                           className={cn(
-                            'mt-1 font-medium tabular-nums',
+                            'mt-0.5 font-sans font-medium tabular-nums',
                             isFull ? 'text-status-overdue' : 'text-foreground',
                           )}
                         >
                           {isFull
                             ? programs.fullLabel
-                            : `${batch.seatsRemaining} ${programs.seatsLeftSuffix}`}
+                            : `${batch.seatsRemaining}${programs.seatsLeftSuffix}`}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                        <dt className="text-xs text-muted-foreground">
                           {programs.entryLabel}
                         </dt>
-                        <dd className="mt-1 font-semibold tabular-nums text-foreground">
+                        <dd className="mt-0.5 font-sans font-semibold tabular-nums text-foreground">
                           {formatMoney(batchEntryFee(batch))}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs tracking-wide text-muted-foreground uppercase">
+                        <dt className="text-xs text-muted-foreground">
                           {programs.monthlyLabel}
                         </dt>
-                        <dd className="mt-1 font-semibold tabular-nums text-foreground">
+                        <dd className="mt-0.5 font-sans font-semibold tabular-nums text-foreground">
                           {formatMoney(batch.monthlyFee)}
                         </dd>
                       </div>
                     </dl>
 
                     <Button
-                      className="mt-auto min-h-11 w-full rounded-md"
+                      className="mt-auto min-h-11 w-full rounded-md text-base"
                       disabled={isFull}
                       render={isFull ? undefined : <Link href={enrollHref} />}
                     >

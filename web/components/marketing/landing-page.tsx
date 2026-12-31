@@ -43,20 +43,22 @@ export function LandingPage() {
   }, [])
 
   return (
-    <LandingSmoothScroll>
-      <AcademyDataProvider>
-        <LandingScrollProgress />
-        <LandingHero />
-        <LandingTrustStrip />
-        <LandingContrast />
-        <LandingLearningPath />
-        <LandingWeekRoutine />
-        <LandingTeacher />
-        <LandingPrograms />
-        <LandingJoinSteps />
-        <LandingFaq />
-        <LandingFinalCta />
-      </AcademyDataProvider>
-    </LandingSmoothScroll>
+    <div lang="bn" className="landing-bn">
+      <LandingSmoothScroll>
+        <AcademyDataProvider>
+          <LandingScrollProgress />
+          <LandingHero />
+          <LandingTrustStrip />
+          <LandingContrast />
+          <LandingLearningPath />
+          <LandingWeekRoutine />
+          <LandingTeacher />
+          <LandingPrograms />
+          <LandingJoinSteps />
+          <LandingFaq />
+          <LandingFinalCta />
+        </AcademyDataProvider>
+      </LandingSmoothScroll>
+    </div>
   )
 }

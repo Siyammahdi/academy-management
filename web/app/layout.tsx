@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import {
   Geist_Mono,
+  Hind_Siliguri,
   Inter,
   Newsreader,
-  Noto_Sans_Bengali,
+  Noto_Serif_Bengali,
 } from 'next/font/google'
 
 import { ThemeProvider } from '@/components/providers/theme-provider'
@@ -27,17 +28,24 @@ const newsreader = Newsreader({
   style: ['normal', 'italic'],
 })
 
+const notoSerifBengali = Noto_Serif_Bengali({
+  subsets: ['bengali'],
+  variable: '--font-bn-display',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
+})
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ['bengali', 'latin'],
+  variable: '--font-bn-sans',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
+})
+
 const geistMono = Geist_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
-})
-
-const notoBengali = Noto_Sans_Bengali({
-  subsets: ['bengali'],
-  variable: '--font-bengali',
-  display: 'swap',
-  weight: ['400', '500', '600', '700'],
 })
 
 export const metadata: Metadata = {
@@ -73,7 +81,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${newsreader.variable} ${geistMono.variable} ${notoBengali.variable}`}
+      className={`${inter.variable} ${newsreader.variable} ${notoSerifBengali.variable} ${hindSiliguri.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-svh font-sans antialiased">

@@ -1,14 +1,12 @@
 'use client'
 
 import { useRef } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowDownIcon, ArrowRightIcon, CalendarIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowRightIcon } from 'lucide-react'
 
-import { useAcademyData } from '@/components/marketing/academy-data'
 import { Container } from '@/components/layout/container'
+import { HeroClassScene } from '@/components/marketing/hero-class-scene'
 import { Button } from '@/components/ui/button'
-import { formatDate } from '@/lib/format'
 import { LANDING_CONTENT } from '@/lib/marketing/landing-content'
 import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { usePublicAuth } from '@/lib/use-public-auth'
@@ -16,20 +14,14 @@ import { usePublicAuth } from '@/lib/use-public-auth'
 /**
  * 1. Hero:
  * - Large subtle Arabic-inspired calligraphy stroke SVG drawn on load
- * - Arch window with scroll-scrubbed layered image parallax (desktop)
- * - Floating live-batch card overlapping arch (real API data; calm fallback if 0 open)
+ * - Bespoke live-class scene inside arch window with scroll-scrubbed parallax (desktop)
+ * - Floating editorial chips overlapping arch edge with gentle transform loops
  * - Minimal scroll cue
  */
 export function LandingHero() {
   const { hero } = LANDING_CONTENT
   const auth = usePublicAuth()
-  const { status, courses, openBatches } = useAcademyData()
   const rootRef = useRef<HTMLElement>(null)
-
-  const liveBatch = openBatches[0] ?? null
-  const liveCourse = liveBatch
-    ? courses.find((c) => c.id === liveBatch.courseId) ?? null
-    : null
 
   const secondaryHref =
     auth.ready && auth.authenticated ? auth.homeHref : hero.secondaryCta.href
@@ -46,8 +38,14 @@ export function LandingHero() {
     const subline = root.querySelector('[data-hero-subline]')
     const ctas = root.querySelectorAll('[data-hero-cta]')
     const arch = root.querySelector('[data-hero-arch]')
-    const archImg = root.querySelector('[data-hero-arch-img]')
-    const floating = root.querySelector('[data-hero-float]')
+    const sceneInner = root.querySelector('[data-hero-scene-inner]')
+    const sceneTopbar = root.querySelector('[data-scene-topbar]')
+    const sceneTeacher = root.querySelector('[data-scene-teacher]')
+    const sceneStudents = root.querySelectorAll('[data-scene-student]')
+    const heroChips = root.querySelectorAll('[data-hero-chip]')
+    const waveBars = root.querySelectorAll<HTMLElement>('[data-scene-wave]')
+    const liveDot = root.querySelector('[data-scene-live-dot]')
+    const chipFloats = root.querySelectorAll<HTMLElement>('[data-chip-float]')
     const strokes = root.querySelectorAll<SVGPathElement>('[data-calligraphy-stroke]')
     const scrollCue = root.querySelector('[data-scroll-cue]')
 
@@ -62,6 +60,35 @@ export function LandingHero() {
         ease: 'power2.out',
       })
     })
+
+    // Subtle audio waveform loop near teacher tile
+    waveBars.forEach((bar, i) => {
+      const targetScale = Number(bar.dataset.waveScale ?? 0.65)
+      gsap.fromTo(
+        bar,
+        { scaleY: 0.28 },
+        {
+          scaleY: targetScale,
+          duration: 0.55 + (i % 3) * 0.16,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+          delay: i * 0.09,
+        },
+      )
+    })
+
+    // Soft pulsing LIVE dot (flat opacity/scale only, zero glow)
+    if (liveDot) {
+      gsap.to(liveDot, {
+        opacity: 0.35,
+        scale: 0.85,
+        duration: 1.05,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+      })
+    }
 
     mm.add('(min-width: 1024px)', () => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -113,27 +140,87 @@ export function LandingHero() {
         tl.fromTo(
           arch,
           { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 0.8, clearProps: 'transform,opacity' },
-          0.14,
+          { opacity: 1, y: 0, duration: 0.75, clearProps: 'transform,opacity' },
+          0.12,
         )
       }
-      if (floating) {
+      if (sceneTopbar) {
         tl.fromTo(
-          floating,
-          { opacity: 0, y: 20, x: -8 },
-          { opacity: 1, y: 0, x: 0, duration: 0.7, clearProps: 'transform,opacity' },
-          0.48,
+          sceneTopbar,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' },
+          0.24,
+        )
+      }
+      if (sceneTeacher) {
+        tl.fromTo(
+          sceneTeacher,
+          { opacity: 0, y: 14, scale: 0.98 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.6,
+            clearProps: 'transform,opacity',
+          },
+          0.3,
+        )
+      }
+      if (sceneStudents.length) {
+        tl.fromTo(
+          sceneStudents,
+          { opacity: 0, y: 10 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.06,
+            clearProps: 'transform,opacity',
+          },
+          0.42,
+        )
+      }
+      if (heroChips.length) {
+        tl.fromTo(
+          heroChips,
+          { opacity: 0, y: 12, scale: 0.96 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.48,
+            stagger: 0.08,
+            clearProps: 'transform,opacity',
+          },
+          0.42,
         )
       }
 
+      // Continuous gentle floating loops on inner wrappers (different speeds, transform only)
+      const floatConfigs = [
+        { y: -6, duration: 3.4 },
+        { y: 5, duration: 4.3 },
+        { y: -5, duration: 3.9 },
+      ]
+      chipFloats.forEach((el, idx) => {
+        const cfg = floatConfigs[idx % floatConfigs.length] ?? { y: -5, duration: 3.8 }
+        gsap.to(el, {
+          y: cfg.y,
+          duration: cfg.duration,
+          delay: 0.9 + idx * 0.2,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        })
+      })
+
       // Layered parallax inside arch window on scroll
-      if (archImg) {
+      if (sceneInner) {
         gsap.fromTo(
-          archImg,
-          { scale: 1.12, yPercent: -4 },
+          sceneInner,
+          { yPercent: -2 },
           {
-            scale: 1.12,
-            yPercent: 8,
+            yPercent: 5,
             ease: 'none',
             scrollTrigger: {
               trigger: root,
@@ -143,18 +230,6 @@ export function LandingHero() {
             },
           },
         )
-      }
-      if (floating) {
-        gsap.to(floating, {
-          y: -26,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: root,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.5,
-          },
-        })
       }
     })
 
@@ -200,18 +275,58 @@ export function LandingHero() {
         tl.fromTo(
           arch,
           { opacity: 0 },
-          { opacity: 1, duration: 0.6, clearProps: 'opacity' },
+          { opacity: 1, duration: 0.55, clearProps: 'opacity' },
           0.18,
         )
       }
-      if (floating) {
+      if (sceneTeacher) {
         tl.fromTo(
-          floating,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.55, clearProps: 'transform,opacity' },
-          0.35,
+          sceneTeacher,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' },
+          0.26,
         )
       }
+      if (sceneStudents.length) {
+        tl.fromTo(
+          sceneStudents,
+          { opacity: 0, y: 6 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.35,
+            stagger: 0.04,
+            clearProps: 'transform,opacity',
+          },
+          0.34,
+        )
+      }
+      if (heroChips.length) {
+        tl.fromTo(
+          heroChips,
+          { opacity: 0, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.07,
+            clearProps: 'transform,opacity',
+          },
+          0.42,
+        )
+      }
+
+      // Lighter float on tablet/phone
+      chipFloats.forEach((el, idx) => {
+        gsap.to(el, {
+          y: idx % 2 === 0 ? -3 : 3,
+          duration: 3.8 + idx * 0.4,
+          delay: 0.8,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        })
+      })
     })
 
     if (scrollCue) {
@@ -324,64 +439,9 @@ export function LandingHero() {
             </div>
           </div>
 
-          {/* Right arch visual + overlapping live-batch card */}
+          {/* Right arch visual: bespoke live-class editorial scene */}
           <div className="relative md:col-span-6 lg:col-span-5">
-            <div
-              data-hero-arch
-              className="relative mx-auto max-w-[19rem] sm:max-w-[22rem] md:mr-0 md:ml-auto lg:max-w-[24rem]"
-            >
-              {/* Outer offset hairline arch */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-3 -right-3 bottom-3 left-3 rounded-t-full border border-ivory/25"
-              />
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-ivory/35 bg-emerald-mid">
-                <Image
-                  data-hero-arch-img
-                  src={hero.image.src}
-                  alt={hero.image.alt}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 384px, (min-width: 768px) 42vw, 85vw"
-                  className="object-cover will-change-transform"
-                />
-              </div>
-
-              {/* Floating live-batch card overlapping bottom-left edge of arch */}
-              <Link
-                href={liveCourse ? `/courses/${liveCourse.slug}` : '#programs'}
-                data-hero-float
-                className="absolute -bottom-5 left-0 z-20 block w-[min(16.5rem,calc(100%-1rem))] rounded-xl border border-sand bg-ivory p-4 text-ink shadow-md transition-transform duration-300 hover:-translate-y-0.5 sm:-left-6"
-              >
-                <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-emerald-mid">
-                  <span className="size-2 rounded-full bg-emerald-mid" />
-                  <span>{liveBatch ? hero.floatingCard.liveLabel : hero.floatingCard.emptyTitle}</span>
-                </div>
-                {liveBatch ? (
-                  <div className="mt-2 space-y-1">
-                    <p className="truncate font-display text-lg leading-snug font-medium text-ink">
-                      {liveCourse?.title ?? liveBatch.name}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 font-sans text-xs text-muted-foreground tabular-nums">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarIcon className="size-3.5 text-emerald-mid" />
-                        {formatDate(liveBatch.courseStartDate)}
-                      </span>
-                      <span>
-                        {liveBatch.seatsRemaining}
-                        {hero.floatingCard.seatsSuffix}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {status === 'loading'
-                      ? 'লোড হচ্ছে…'
-                      : hero.floatingCard.emptyLine}
-                  </p>
-                )}
-              </Link>
-            </div>
+            <HeroClassScene />
           </div>
         </div>
 

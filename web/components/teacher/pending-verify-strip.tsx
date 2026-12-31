@@ -46,16 +46,7 @@ export function PendingVerifyStrip({
   const [busyId, setBusyId] = useState<string | null>(null)
 
   if (total === 0) {
-    return (
-      <section className="rounded-xl bg-muted/50 px-4 py-6 text-center sm:px-5 sm:py-8">
-        <p className="font-heading text-base font-semibold text-foreground">
-          Verification queue
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          No manual payments waiting in your batches.
-        </p>
-      </section>
-    )
+    return null
   }
 
   async function onVerify(payment: PendingPayment): Promise<void> {
@@ -101,7 +92,7 @@ export function PendingVerifyStrip({
             Needs verification
           </h2>
           <p className="text-sm text-muted-foreground">
-            {total} pending · shown per payment, never combined
+            {total} waiting for review
           </p>
         </div>
         <Button

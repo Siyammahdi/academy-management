@@ -59,24 +59,6 @@ function enrollErrorMessage(err: unknown): string {
   return 'Enrollment could not be completed. Try again or contact an admin.'
 }
 
-const NEXT_STEPS = [
-  {
-    step: '01',
-    title: 'Pick a program',
-    body: 'Featured courses below are the ones admissions is promoting right now.',
-  },
-  {
-    step: '02',
-    title: 'Enroll & pay',
-    body: 'One step — claim a seat, then pay online or submit proof in the same flow.',
-  },
-  {
-    step: '03',
-    title: 'Seat activates',
-    body: 'Online payment activates after gateway confirmation. Manual payment stays pending until verified by a teacher or admin.',
-  },
-] as const
-
 /**
  * Pre-enrollment home — featured programs first, clear path to enroll.
  */
@@ -196,12 +178,6 @@ export function OnboardingDashboard({
     }
   }
 
-  const openFeaturedCount =
-    featured?.filter((course) => {
-      const batch = batchByCourseId.get(course.id)
-      return Boolean(batch && batch.seatsRemaining > 0)
-    }).length ?? 0
-
   return (
     <div className="flex flex-col gap-8 sm:gap-10">
       <WorkspaceHero
@@ -250,78 +226,6 @@ export function OnboardingDashboard({
           </div>
         }
       />
-
-      <section className="relative overflow-hidden rounded-3xl bg-primary-wash px-5 py-6 sm:px-8 sm:py-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-primary/20"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-16 left-1/3 size-48 rounded-full bg-primary-strong/10"
-        />
-        <div className="relative grid gap-6 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-7">
-            <p className="text-xs font-medium tracking-wide text-primary-strong uppercase">
-              Getting started
-            </p>
-            <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Not enrolled yet — that is expected
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Your enrollment becomes active once payment is confirmed. Until
-              then, pick a program and complete your application.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-            <div className="rounded-2xl bg-background/70 px-4 py-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                Featured open
-              </p>
-              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-foreground">
-                {featured === null ? '—' : openFeaturedCount}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-background/70 px-4 py-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                Applications
-              </p>
-              <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-foreground">
-                {applications.length}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-            How enrollment works
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Three short steps — same path every student follows
-          </p>
-        </div>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {NEXT_STEPS.map((item) => (
-            <li
-              key={item.step}
-              className="rounded-2xl bg-muted/50 px-4 py-5 sm:px-5"
-            >
-              <p className="text-xs font-medium tracking-wide text-primary-strong uppercase">
-                Step {item.step}
-              </p>
-              <p className="mt-2 font-heading text-base font-semibold text-foreground">
-                {item.title}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {item.body}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       {applications.length > 0 ? (
         <section className="space-y-4">
@@ -403,8 +307,7 @@ export function OnboardingDashboard({
               Open for enrollment
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Programs marked featured by admissions — not a full catalogue dump.
-              Pick one to see fees, seats, and enroll.
+              Choose a program to see fees, seats, and enroll.
             </p>
           </div>
           <Button

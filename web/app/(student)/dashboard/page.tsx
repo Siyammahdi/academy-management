@@ -205,7 +205,7 @@ export default function StudentDashboardPage() {
       <WorkspaceHero
         user={user}
         showPortalMeta={false}
-        description="Your enrollments, dues, and payment history — each batch stays separate."
+        description="Enrollments, open dues, and payment records."
         aside={
           <div className="shrink-0 rounded-xl bg-background/80 px-3 py-2 text-right">
             <p className="font-heading text-base font-semibold tabular-nums text-foreground sm:text-lg">
@@ -302,14 +302,9 @@ export default function StudentDashboardPage() {
 
       <section className="space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
-              Your enrollments
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Each batch tracks its own fees and status.
-            </p>
-          </div>
+          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
+            Your enrollments
+          </h2>
           <Button
             variant="ghost"
             className="min-h-11"

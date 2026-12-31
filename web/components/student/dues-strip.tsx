@@ -31,35 +31,7 @@ export function DuesStrip({ periods, onPay }: DuesStripProps) {
   })
 
   if (items.length === 0) {
-    return (
-      <section className="flex h-full flex-col overflow-hidden rounded-xl bg-status-paid-bg">
-        <div className="flex items-start gap-3 px-5 py-4">
-          <span className="mt-0.5 flex size-10 items-center justify-center rounded-lg bg-status-paid/15 text-status-paid">
-            <WalletIcon className="size-5" />
-          </span>
-          <div>
-            <h2 className="font-heading text-base font-semibold text-foreground">
-              Dues
-            </h2>
-            <p className="text-xs text-muted-foreground">Nothing open</p>
-          </div>
-        </div>
-        <div className="flex flex-1 flex-col justify-center px-5 pb-6">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            You are clear on open dues. Each course still bills on its own —
-            never as one combined total.
-          </p>
-          <Button
-            variant="link"
-            size="sm"
-            className="mt-2 h-auto justify-start px-0 text-primary-strong"
-            render={<Link href="/dashboard/dues" />}
-          >
-            View ledger
-          </Button>
-        </div>
-      </section>
-    )
+    return null
   }
 
   return (
@@ -75,7 +47,7 @@ export function DuesStrip({ periods, onPay }: DuesStripProps) {
                 Open dues
               </h2>
               <p className="text-xs text-muted-foreground">
-                {items.length} · listed per enrollment
+                {items.length} due{items.length === 1 ? '' : 's'}
               </p>
             </div>
           </div>

@@ -9,10 +9,6 @@ import {
   UsersIcon,
 } from 'lucide-react'
 
-import {
-  TeacherFocusCard,
-  resolveTeacherFocus,
-} from '@/components/teacher/teacher-focus-card'
 import { TeacherBatchShelf } from '@/components/teacher/teacher-batch-shelf'
 import { TeacherHomeSkeleton } from '@/components/teacher/teacher-home-skeleton'
 import { PendingVerifyStrip } from '@/components/teacher/pending-verify-strip'
@@ -160,11 +156,6 @@ export default function TeacherOverviewPage() {
   } = data
 
   const runningCount = batches.filter((b) => b.status === 'running').length
-  const focus = resolveTeacherFocus({
-    pending,
-    pendingTotal,
-    atRiskCount,
-  })
 
   const metrics = [
     {
@@ -315,8 +306,6 @@ export default function TeacherOverviewPage() {
           )
         })}
       </div>
-
-      <TeacherFocusCard focus={focus} />
 
       <PendingVerifyStrip
         key={`${pendingTotal}-${pending.map((p) => p.id).join(',')}`}

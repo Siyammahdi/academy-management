@@ -33,9 +33,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           rows={rows}
           className={cx(
-            'w-full rounded-sm border border-rule bg-paper-sunken px-3 py-2 font-body text-body text-ink placeholder:text-ink-faint',
-            'focus-visible:border-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-wash',
-            error && 'border-overdue',
+            'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground',
+            'focus-visible:border-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20',
+            error && 'border-status-overdue',
             className,
           )}
           aria-invalid={error ? true : undefined}

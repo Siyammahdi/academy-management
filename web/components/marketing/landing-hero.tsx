@@ -5,185 +5,240 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRightIcon } from 'lucide-react'
 
-import {
-  TelegramIcon,
-  ZoomIcon,
-} from '@/components/brand/social-icons'
-import { HeroCourseMarquee } from '@/components/marketing/hero-course-marquee'
-import { useMarketingCopy } from '@/components/i18n/locale-provider'
 import { Container } from '@/components/layout/container'
 import { Button } from '@/components/ui/button'
-import { EASE } from '@/lib/gsap'
+import { LANDING_CONTENT } from '@/lib/marketing/landing-content'
 import { useGsapContext } from '@/lib/gsap/use-gsap-context'
-import { useMagnetic } from '@/lib/gsap/use-magnetic'
-import { usePrefersReducedMotion } from '@/lib/gsap/use-prefers-reduced-motion'
-import { MEDIA } from '@/lib/marketing/media'
 import { usePublicAuth } from '@/lib/use-public-auth'
 
 /**
- * Centered academy opening over a photo background.
- * Headline, lead, and CTAs are ALWAYS rendered visible (never gated on
- * opacity-0), so they remain legible even if animations never trigger.
+ * Hero: deep emerald #0A3527 panel.
+ * Left: oversized serif headline (line-mask reveal), subline, 1 primary + 1 secondary CTA.
+ * Right: arch-shaped image visual (scale/opacity reveal).
+ * Uses fromTo with clearProps so StrictMode double-mounts never leave elements at opacity 0.
  */
 export function LandingHero() {
-  const t = useMarketingCopy()
+  const { hero } = LANDING_CONTENT
   const auth = usePublicAuth()
-  const secondaryCta = auth.authenticated
-    ? { href: auth.homeHref, label: t.nav.goToApp }
-    : { href: '/register', label: t.hero.ctaRegister }
   const rootRef = useRef<HTMLElement>(null)
-  const reduced = usePrefersReducedMotion()
-  const magneticRef = useMagnetic<HTMLAnchorElement>(0.36)
+
+  const secondaryHref =
+    auth.ready && auth.authenticated ? auth.homeHref : hero.secondaryCta.href
+  const secondaryLabel =
+    auth.ready && auth.authenticated ? 'Open portal' : hero.secondaryCta.label
 
   useGsapContext(rootRef, (gsap) => {
-    if (reduced) return
     const root = rootRef.current
     if (!root) return
 
-    const bg = root.querySelector<HTMLElement>('[data-hero-bg]')
-    const headline = root.querySelector<HTMLElement>('[data-hero-headline]')
-    const soft = root.querySelectorAll('[data-hero-fade]')
-    const arrow = root.querySelector('[data-hero-arrow]')
+    const mm = gsap.matchMedia()
+    const lines = root.querySelectorAll('[data-hero-line]')
+    const eyebrow = root.querySelector('[data-hero-eyebrow]')
+    const subline = root.querySelector('[data-hero-subline]')
+    const ctas = root.querySelectorAll('[data-hero-cta]')
+    const arch = root.querySelector('[data-hero-arch]')
+    const archImg = root.querySelector('[data-hero-arch-img]')
 
-    // Subtle vertical lift only — never hides text behind opacity: 0.
-    if (headline) {
-      gsap.from(headline, {
-        y: 16,
-        duration: 0.7,
-        ease: EASE.expo,
-        clearProps: 'transform',
-      })
-    }
+    mm.add('(min-width: 1024px)', () => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      if (eyebrow) {
+        tl.fromTo(
+          eyebrow,
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.6, clearProps: 'transform,opacity' },
+          0,
+        )
+      }
+      if (lines.length) {
+        tl.fromTo(
+          lines,
+          { yPercent: 100, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.78,
+            stagger: 0.1,
+            clearProps: 'transform,opacity',
+          },
+          0.08,
+        )
+      }
+      if (subline) {
+        tl.fromTo(
+          subline,
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.68, clearProps: 'transform,opacity' },
+          0.26,
+        )
+      }
+      if (ctas.length) {
+        tl.fromTo(
+          ctas,
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.62,
+            stagger: 0.08,
+            clearProps: 'transform,opacity',
+          },
+          0.34,
+        )
+      }
+      if (arch) {
+        tl.fromTo(
+          arch,
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.78, clearProps: 'transform,opacity' },
+          0.14,
+        )
+      }
+      if (archImg) {
+        tl.fromTo(
+          archImg,
+          { scale: 1.07 },
+          { scale: 1, duration: 0.85, clearProps: 'transform' },
+          0.14,
+        )
+      }
+    })
 
-    if (soft.length) {
-      gsap.from(soft, {
-        y: 12,
-        duration: 0.6,
-        stagger: 0.08,
-        ease: EASE.expo,
-        clearProps: 'transform',
-      })
-    }
+    mm.add('(max-width: 1023px)', () => {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      if (lines.length) {
+        tl.fromTo(
+          lines,
+          { yPercent: 35, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.6,
+            stagger: 0.07,
+            clearProps: 'transform,opacity',
+          },
+          0,
+        )
+      }
+      if (subline) {
+        tl.fromTo(
+          subline,
+          { y: 10, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.54, clearProps: 'transform,opacity' },
+          0.14,
+        )
+      }
+      if (ctas.length) {
+        tl.fromTo(
+          ctas,
+          { y: 10, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.54,
+            stagger: 0.06,
+            clearProps: 'transform,opacity',
+          },
+          0.22,
+        )
+      }
+      if (arch) {
+        tl.fromTo(
+          arch,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.6, clearProps: 'opacity' },
+          0.18,
+        )
+      }
+    })
 
-    if (arrow) {
-      gsap.to(arrow, {
-        x: 4,
-        duration: 0.85,
-        ease: 'sine.inOut',
-        yoyo: true,
-        repeat: -1,
-        delay: 0.5,
-      })
-    }
-
-    if (bg) {
-      gsap.to(bg, {
-        yPercent: 10,
-        scale: 1.05,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 1.2,
-        },
-      })
-    }
-  }, [reduced])
+    return () => mm.revert()
+  }, [])
 
   return (
     <section
       ref={rootRef}
-      className="relative overflow-hidden"
+      className="bg-emerald-deep text-ivory"
       aria-labelledby="hero-heading"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <Image
-          data-hero-bg
-          src={MEDIA.heroBg.src}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0">
-          <div className="absolute inset-0 bg-background/60" />
-          <div className="absolute inset-0 bg-gradient-to-b from-primary-wash/55 via-background/50 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/30" />
-        </div>
-      </div>
+      <Container width="marketing" className="py-12 sm:py-16 lg:py-20">
+        <div className="grid items-center gap-10 md:grid-cols-12 md:gap-10 lg:gap-16">
+          {/* Left editorial column */}
+          <div className="md:col-span-7">
+            <p
+              data-hero-eyebrow
+              className="text-xs font-medium tracking-[0.2em] text-ivory/75 uppercase"
+            >
+              {hero.eyebrow}
+            </p>
 
-      <Container
-        width="marketing"
-        className="relative z-10 flex flex-col items-center pt-10 text-center sm:pt-14 lg:pt-16"
-      >
-        <div
-          data-hero-fade
-          className="flex max-w-xl flex-col items-center gap-3.5 sm:gap-4"
-        >
-          <div
-            className="relative flex h-12 items-center justify-center sm:h-14"
-            aria-label="Live on Zoom and Telegram"
-          >
-            <span className="relative z-10 flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background sm:size-12">
-              <ZoomIcon className="size-5" />
-              <span className="sr-only">Zoom</span>
-            </span>
-            <span className="-ml-3 flex size-11 items-center justify-center rounded-full bg-primary-strong text-primary-foreground ring-2 ring-background sm:size-12">
-              <TelegramIcon className="size-5" />
-              <span className="sr-only">Telegram</span>
-            </span>
+            <h1
+              id="hero-heading"
+              className="mt-5 font-display text-[2.6rem] leading-[1.04] font-normal tracking-[-0.02em] text-balance text-ivory sm:text-[3.4rem] lg:text-[4.35rem]"
+            >
+              {hero.headlineLines.map((line) => (
+                <span key={line} className="block overflow-hidden pb-1">
+                  <span data-hero-line className="block will-change-transform">
+                    {line}
+                  </span>
+                </span>
+              ))}
+            </h1>
+
+            <p
+              data-hero-subline
+              className="mt-5 max-w-xl text-base leading-[1.7] text-ivory/80 sm:text-lg"
+            >
+              {hero.subline}
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div data-hero-cta>
+                <Button
+                  size="lg"
+                  className="min-h-12 w-full rounded-md bg-ivory px-7 text-sm font-semibold text-emerald-deep hover:bg-sand sm:w-auto sm:text-base"
+                  render={<Link href={hero.primaryCta.href} />}
+                >
+                  {hero.primaryCta.label}
+                  <ArrowRightIcon className="size-4" />
+                </Button>
+              </div>
+              <div data-hero-cta>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="min-h-12 w-full rounded-md border-ivory/35 bg-transparent px-7 text-sm font-medium text-ivory hover:bg-ivory/10 hover:text-ivory sm:w-auto sm:text-base"
+                  render={<Link href={secondaryHref} />}
+                >
+                  {secondaryLabel}
+                </Button>
+              </div>
+            </div>
           </div>
 
-          <p className="font-heading text-base font-semibold tracking-tight text-balance text-foreground sm:text-lg md:text-xl">
-            {t.hero.identity}
-          </p>
-        </div>
-
-        <h1
-          id="hero-heading"
-          data-hero-headline
-          className="mt-7 max-w-3xl font-heading text-3xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:mt-8 sm:text-5xl lg:text-6xl"
-        >
-          {t.hero.headline}
-        </h1>
-
-        <p
-          data-hero-fade
-          className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:mt-6 sm:text-lg"
-        >
-          {t.hero.lead}
-        </p>
-
-        <div
-          data-hero-fade
-          className="mt-8 flex w-full max-w-md flex-col gap-3 sm:mt-10 sm:max-w-none sm:w-auto sm:flex-row sm:items-center sm:justify-center"
-        >
-          <Button
-            size="lg"
-            className="min-h-12 w-full px-7 sm:w-auto"
-            render={<Link ref={magneticRef} href="#programs" />}
-          >
-            {t.hero.ctaPrograms}
-            <span data-hero-arrow className="inline-flex">
-              <ArrowRightIcon />
-            </span>
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="min-h-12 w-full border-border/80 bg-background/80 px-6 backdrop-blur-sm sm:w-auto"
-            render={<Link href={secondaryCta.href} />}
-          >
-            {secondaryCta.label}
-          </Button>
+          {/* Right arch visual */}
+          <div className="md:col-span-5">
+            <figure
+              data-hero-arch
+              className="mx-auto max-w-sm md:mr-0 md:ml-auto lg:max-w-[23.5rem]"
+            >
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full border border-ivory/25 bg-emerald-mid">
+                <Image
+                  data-hero-arch-img
+                  src={hero.image.src}
+                  alt={hero.image.alt}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 376px, (min-width: 768px) 40vw, 90vw"
+                  className="object-cover will-change-transform"
+                />
+              </div>
+              <figcaption className="mt-3 text-center text-xs text-ivory/60 md:text-right">
+                {hero.image.caption}
+              </figcaption>
+            </figure>
+          </div>
         </div>
       </Container>
-
-      <div className="relative z-10 mt-12 pb-4 sm:mt-16 sm:pb-6 lg:mt-20">
-        <HeroCourseMarquee />
-      </div>
     </section>
   )
 }

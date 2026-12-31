@@ -69,7 +69,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="modal-backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-emerald-deep/50 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -81,7 +81,7 @@ export function Modal({
         onKeyDown={handleKeyDown}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          'flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-background shadow-xl sm:rounded-2xl',
+          'modal-panel-enter flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-xl border border-border bg-background shadow-md sm:rounded-xl',
           className,
         )}
       >

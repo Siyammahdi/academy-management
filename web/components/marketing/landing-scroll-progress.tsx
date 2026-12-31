@@ -1,48 +1,52 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useState } from 'react'
 
-import { useGsapContext } from '@/lib/gsap/use-gsap-context'
 import { usePrefersReducedMotion } from '@/lib/gsap/use-prefers-reduced-motion'
 
-/**
- * Thin top progress bar that tracks page scroll — a quiet Awwwards cue that
- * the page is in motion. Hidden under prefers-reduced-motion.
- */
+/** Flat 2px emerald scroll progress bar across the top edge (transform-only). */
 export function LandingScrollProgress() {
-  const barRef = useRef<HTMLDivElement>(null)
-  const reduced = usePrefersReducedMotion()
+  const reducedMotion = usePrefersReducedMotion()
+  const [progress, setProgress] = useState(0)
 
-  useGsapContext(barRef, (gsap) => {
-    const bar = barRef.current
-    if (!bar) return
+  useEffect(() => {
+    if (reducedMotion) return
+    let raf = 0
 
-    gsap.fromTo(
-      bar,
-      { scaleX: 0 },
-      {
-        scaleX: 1,
-        ease: 'none',
-        transformOrigin: 'left center',
-        scrollTrigger: {
-          start: 0,
-          end: 'max',
-          scrub: 0.35,
-        },
-      },
-    )
-  }, [])
+    function update() {
+      raf = 0
+      const scrollTop = window.scrollY
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      )
+      setProgress(Math.min(1, Math.max(0, scrollTop / maxScroll)))
+    }
 
-  if (reduced) return null
+    function onScroll() {
+      if (!raf) raf = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [reducedMotion])
+
+  if (reducedMotion) return null
 
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-transparent"
     >
       <div
-        ref={barRef}
-        className="h-full w-full origin-left scale-x-0 bg-primary"
+        className="h-full origin-left bg-emerald-mid will-change-transform"
+        style={{ transform: `scaleX(${progress})` }}
       />
     </div>
   )

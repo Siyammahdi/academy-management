@@ -60,7 +60,7 @@ function AppShellChrome({
       <div className="flex min-h-svh flex-col overflow-x-clip bg-background">
         <header
           className={cn(
-            'sticky top-0 z-30 flex items-center justify-between bg-background/95 px-4 backdrop-blur-md lg:hidden',
+            'sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 lg:hidden',
             'pt-[max(0.75rem,env(safe-area-inset-top))] pb-3',
           )}
         >

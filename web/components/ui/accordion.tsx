@@ -36,15 +36,15 @@ function AccordionTrigger({
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          'group flex w-full cursor-pointer items-start justify-between gap-6 py-5 text-left outline-none',
-          'font-heading text-lg font-medium tracking-tight text-foreground transition-colors hover:text-primary-strong',
-          'focus-visible:text-primary-strong sm:text-xl',
+          'group flex w-full cursor-pointer items-center justify-between gap-6 py-6 text-left outline-none',
+          'font-display text-xl leading-snug font-normal tracking-tight text-foreground transition-colors duration-300 hover:text-primary-strong',
+          'focus-visible:text-primary-strong sm:text-2xl',
           className,
         )}
         {...props}
       >
-        {children}
-        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-wash text-primary-strong transition-transform duration-300 group-data-[panel-open]:rotate-45">
+        <span>{children}</span>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary-strong transition-transform duration-500 ease-out group-data-[panel-open]:rotate-45">
           <PlusIcon className="size-4" />
         </span>
       </AccordionPrimitive.Trigger>
@@ -61,12 +61,17 @@ function AccordionContent({
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
       className={cn(
-        'h-(--accordion-panel-height) overflow-hidden transition-all duration-300 ease-out',
-        'data-[starting-style]:h-0 data-[ending-style]:h-0',
+        'h-(--accordion-panel-height) overflow-hidden transition-[height,opacity] duration-500 ease-out',
+        'data-[starting-style]:h-0 data-[starting-style]:opacity-0 data-[ending-style]:h-0 data-[ending-style]:opacity-0',
       )}
       {...props}
     >
-      <div className={cn('max-w-prose pr-10 pb-6 text-base leading-relaxed text-muted-foreground', className)}>
+      <div
+        className={cn(
+          'max-w-prose pr-12 pb-6 text-base leading-relaxed text-muted-foreground sm:text-lg',
+          className,
+        )}
+      >
         {children}
       </div>
     </AccordionPrimitive.Panel>

@@ -7,7 +7,6 @@ import {
   CheckCircle2Icon,
   CompassIcon,
   RefreshCwIcon,
-  SparklesIcon,
   WalletIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -200,7 +199,7 @@ export function OnboardingDashboard({
               className="min-h-11 flex-1 sm:flex-none"
               render={<Link href="#featured-programs" />}
             >
-              <SparklesIcon />
+              <ArrowRightIcon />
               See featured programs
             </Button>
             <Button

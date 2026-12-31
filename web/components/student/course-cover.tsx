@@ -6,32 +6,22 @@ const THEMES = [
   {
     surface: 'bg-primary',
     ink: 'text-primary-foreground',
-    blob: 'bg-primary-strong/40',
-    accent: 'bg-primary-wash/30',
+    rule: 'border-primary-foreground/20',
   },
   {
     surface: 'bg-primary-strong',
     ink: 'text-primary-foreground',
-    blob: 'bg-primary/50',
-    accent: 'bg-white/10',
+    rule: 'border-primary-foreground/20',
   },
   {
     surface: 'bg-primary-wash',
     ink: 'text-primary-strong',
-    blob: 'bg-primary/25',
-    accent: 'bg-primary/15',
+    rule: 'border-border',
   },
   {
-    surface: 'bg-status-pending-bg',
-    ink: 'text-status-pending',
-    blob: 'bg-status-pending/20',
-    accent: 'bg-primary/10',
-  },
-  {
-    surface: 'bg-status-paid-bg',
-    ink: 'text-status-paid',
-    blob: 'bg-status-paid/15',
-    accent: 'bg-primary/10',
+    surface: 'bg-secondary',
+    ink: 'text-foreground',
+    rule: 'border-input',
   },
 ] as const
 
@@ -85,40 +75,24 @@ function BrandCover({
       )}
       aria-hidden
     >
-      <span
-        className={cn(
-          'absolute -right-6 -top-8 size-28 rounded-full',
-          theme.blob,
-        )}
-      />
-      <span
-        className={cn(
-          'absolute -bottom-10 -left-4 size-32 rounded-full',
-          theme.accent,
-        )}
-      />
-      <span
-        className={cn(
-          'absolute right-8 top-1/2 size-16 -translate-y-1/2 rotate-12 rounded-xl',
-          theme.blob,
-        )}
-      />
       <div
         className={cn(
           'relative flex h-full flex-col justify-between p-4',
           compact && 'p-3',
         )}
       >
-        <span
-          className={cn(
-            'font-heading font-bold tracking-tight opacity-90',
-            compact ? 'text-lg' : 'text-2xl sm:text-3xl',
-          )}
-        >
-          {initials}
-        </span>
+        <div className={cn('border-b pb-2', theme.rule)}>
+          <span
+            className={cn(
+              'font-display font-medium tracking-tight',
+              compact ? 'text-lg' : 'text-2xl sm:text-3xl',
+            )}
+          >
+            {initials}
+          </span>
+        </div>
         {!compact ? (
-          <span className="line-clamp-2 max-w-[90%] text-xs font-medium opacity-80 sm:text-sm">
+          <span className="line-clamp-2 max-w-[92%] text-xs font-medium opacity-85 sm:text-sm">
             {title}
           </span>
         ) : null}

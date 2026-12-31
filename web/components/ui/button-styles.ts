@@ -6,12 +6,11 @@ export type ButtonSize = 'default' | 'compact';
 // doc 09 §5 — Buttons. Sentence case is a content rule (not enforced by
 // CSS): never pass an UPPERCASE label.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-purple text-paper-raised hover:bg-purple-deep',
+  primary: 'bg-primary text-primary-foreground hover:bg-primary-strong',
   secondary:
-    'bg-transparent border border-rule-strong text-ink hover:bg-paper-sunken',
-  // reject, remove, refund only — doc 09 §5
-  danger: 'bg-overdue text-paper-raised',
-  ghost: 'bg-transparent text-purple hover:bg-purple-wash',
+    'bg-transparent border border-border text-foreground hover:bg-secondary',
+  danger: 'bg-status-overdue text-primary-foreground',
+  ghost: 'bg-transparent text-primary-strong hover:bg-secondary',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

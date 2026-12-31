@@ -37,7 +37,15 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Product status tokens */
+  /* Explicit design system palette */
+  --color-emerald-deep: #0A3527;
+  --color-emerald-mid: #14614A;
+  --color-ivory: #FAF7F0;
+  --color-sand: #E8DFCE;
+  --color-ink: #14201B;
+  --color-ink-muted: #5C6B63;
+
+  /* Product status tokens (no purple, no gold) */
   --color-status-paid: var(--status-paid);
   --color-status-paid-bg: var(--status-paid-bg);
   --color-status-pending: var(--status-pending);
@@ -51,7 +59,7 @@
   --color-primary-strong: var(--primary-strong);
   --color-primary-wash: var(--primary-wash);
 
-  /* Professional, restrained scale — not pill/soft-toy rounding */
+  /* Unified radius scale */
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
@@ -61,103 +69,66 @@
   --radius-4xl: calc(var(--radius) * 2);
 
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, Cambria, "Times New Roman", serif;
   --font-heading: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
 :root {
-  /* Surfaces — calm paper, not pure white wash */
-  --background: oklch(0.985 0.006 300);
-  --foreground: oklch(0.22 0.02 285);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 285);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 285);
+  /* Surfaces — Ivory & Warm Sand */
+  --background: #FAF7F0;
+  --foreground: #14201B;
+  --card: #FAF7F0;
+  --card-foreground: #14201B;
+  --popover: #FAF7F0;
+  --popover-foreground: #14201B;
 
-  /* Brand purple (#A372DA family) */
-  --primary: oklch(0.645 0.157 304.1);
-  --primary-foreground: oklch(1 0 0);
-  --primary-strong: oklch(0.367 0.12 302.6);
-  --primary-wash: oklch(0.948 0.018 306.5);
+  /* Brand — Deep Emerald & Emerald */
+  --primary: #0A3527;
+  --primary-foreground: #FAF7F0;
+  --primary-strong: #14614A;
+  --primary-wash: #EFE9DD;
 
-  --secondary: oklch(0.965 0.01 300);
-  --secondary-foreground: oklch(0.32 0.04 302);
-  --muted: oklch(0.965 0.008 300);
-  --muted-foreground: oklch(0.52 0.02 285);
-  --accent: oklch(0.948 0.018 306.5);
-  --accent-foreground: oklch(0.367 0.12 302.6);
-  --destructive: oklch(0.55 0.2 27);
+  --secondary: #E8DFCE;
+  --secondary-foreground: #14201B;
+  --muted: #F2ECE0;
+  --muted-foreground: #5C6B63;
+  --accent: #E8DFCE;
+  --accent-foreground: #0A3527;
+  --destructive: #8C2D25;
 
-  --border: oklch(0.91 0.01 300);
-  --input: oklch(0.93 0.01 300);
-  --ring: oklch(0.645 0.157 304.1);
+  --border: #E8DFCE;
+  --input: #DDD2BE;
+  --ring: #14614A;
 
-  --chart-1: oklch(0.645 0.157 304.1);
-  --chart-2: oklch(0.55 0.12 280);
-  --chart-3: oklch(0.45 0.08 260);
-  --chart-4: oklch(0.7 0.1 320);
-  --chart-5: oklch(0.8 0.06 300);
+  --chart-1: #0A3527;
+  --chart-2: #14614A;
+  --chart-3: #5C6B63;
+  --chart-4: #8FA89C;
+  --chart-5: #E8DFCE;
 
-  /* ~8px base — crisp SaaS, not over-rounded Luma default */
+  /* One restrained radius standard */
   --radius: 0.5rem;
 
-  --sidebar: oklch(0.99 0.004 300);
-  --sidebar-foreground: oklch(0.22 0.02 285);
-  --sidebar-primary: oklch(0.645 0.157 304.1);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.948 0.018 306.5);
-  --sidebar-accent-foreground: oklch(0.367 0.12 302.6);
-  --sidebar-border: oklch(0.91 0.01 300);
-  --sidebar-ring: oklch(0.645 0.157 304.1);
+  /* Sidebar — Ivory with sand divider & deep emerald active */
+  --sidebar: #F5F0E6;
+  --sidebar-foreground: #14201B;
+  --sidebar-primary: #0A3527;
+  --sidebar-primary-foreground: #FAF7F0;
+  --sidebar-accent: #E8DFCE;
+  --sidebar-accent-foreground: #0A3527;
+  --sidebar-border: #E8DFCE;
+  --sidebar-ring: #14614A;
 
-  /* Status — never purple */
-  --status-paid: oklch(0.475 0.097 149.1);
-  --status-paid-bg: oklch(0.95 0.02 150);
-  --status-pending: oklch(0.523 0.102 77.4);
-  --status-pending-bg: oklch(0.96 0.03 85);
-  --status-overdue: oklch(0.461 0.148 27.6);
-  --status-overdue-bg: oklch(0.96 0.02 25);
-  --status-neutral: oklch(0.5 0.02 285);
-  --status-neutral-bg: oklch(0.95 0.005 285);
-}
-
-.dark {
-  --background: oklch(0.18 0.02 285);
-  --foreground: oklch(0.97 0.005 300);
-  --card: oklch(0.22 0.025 285);
-  --card-foreground: oklch(0.97 0.005 300);
-  --popover: oklch(0.22 0.025 285);
-  --popover-foreground: oklch(0.97 0.005 300);
-  --primary: oklch(0.72 0.14 304);
-  --primary-foreground: oklch(0.2 0.04 302);
-  --primary-strong: oklch(0.82 0.1 304);
-  --primary-wash: oklch(0.28 0.05 302);
-  --secondary: oklch(0.28 0.03 285);
-  --secondary-foreground: oklch(0.97 0.005 300);
-  --muted: oklch(0.28 0.03 285);
-  --muted-foreground: oklch(0.72 0.02 285);
-  --accent: oklch(0.28 0.05 302);
-  --accent-foreground: oklch(0.92 0.03 304);
-  --destructive: oklch(0.65 0.18 25);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.72 0.14 304);
-  --sidebar: oklch(0.2 0.025 285);
-  --sidebar-foreground: oklch(0.97 0.005 300);
-  --sidebar-primary: oklch(0.72 0.14 304);
-  --sidebar-primary-foreground: oklch(0.2 0.04 302);
-  --sidebar-accent: oklch(0.28 0.05 302);
-  --sidebar-accent-foreground: oklch(0.92 0.03 304);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.72 0.14 304);
-  --status-paid: oklch(0.72 0.1 150);
-  --status-paid-bg: oklch(0.28 0.04 150);
-  --status-pending: oklch(0.78 0.1 85);
-  --status-pending-bg: oklch(0.3 0.04 85);
-  --status-overdue: oklch(0.72 0.14 25);
-  --status-overdue-bg: oklch(0.3 0.05 25);
-  --status-neutral: oklch(0.72 0.02 285);
-  --status-neutral-bg: oklch(0.3 0.02 285);
+  /* Status tokens — emerald / muted slate / rust red (no purple, no gold) */
+  --status-paid: #14614A;
+  --status-paid-bg: #E4EFEA;
+  --status-pending: #48544E;
+  --status-pending-bg: #E8DFCE;
+  --status-overdue: #8C2D25;
+  --status-overdue-bg: #F4E6E4;
+  --status-neutral: #5C6B63;
+  --status-neutral-bg: #EFE9DD;
 }
 
 @layer base {
@@ -166,12 +137,14 @@
   }
 
   *:focus-visible {
-    outline: 2px solid color-mix(in oklch, var(--ring) 50%, transparent);
+    outline: 2px solid #14614A;
     outline-offset: 2px;
   }
 
   html {
     font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    background-color: #FAF7F0;
+    color: #14201B;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -186,14 +159,48 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Bangla marketing copy — Noto Sans Bengali stacked ahead of the UI sans. */
   html[lang='bn'] body {
     font-family: var(--font-bengali), var(--font-sans), ui-sans-serif, system-ui,
       sans-serif;
   }
 
+  html[lang='bn'] .font-display,
   html[lang='bn'] .font-heading {
-    font-family: var(--font-bengali), var(--font-heading), ui-sans-serif,
-      system-ui, sans-serif;
+    font-family: var(--font-bengali), var(--font-display), Georgia, serif;
+  }
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop-enter {
+  animation: modal-backdrop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-panel-enter {
+  animation: modal-panel-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop-enter,
+  .modal-panel-enter {
+    animation: none;
   }
 }

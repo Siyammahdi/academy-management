@@ -63,14 +63,10 @@ export function WorkspaceHero({
   return (
     <header
       className={cn(
-        'relative overflow-hidden rounded-xl bg-primary-wash',
+        'relative overflow-hidden rounded-xl border border-border bg-primary-wash',
         className,
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-8 -top-12 size-36 rounded-full bg-primary/20 sm:size-48"
-      />
       <div className="relative space-y-4 p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">

@@ -52,77 +52,54 @@ export function AuthShell({
   className,
 }: AuthShellProps) {
   return (
-    <div className="relative flex min-h-svh flex-col overflow-x-hidden bg-background">
-      {/* Atmosphere — same language as the student dashboard */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-primary-wash/70"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-primary/25 blur-2xl sm:size-96"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 top-32 size-64 rounded-full bg-primary-strong/15 blur-2xl sm:size-80"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/3 size-56 rounded-full bg-primary/10 blur-3xl"
-      />
-
-      {/* App top bar */}
+    <div className="flex min-h-svh flex-col overflow-x-hidden bg-background">
+      {/* Top bar */}
       <header
-        className="relative z-10 flex items-center justify-between px-4 pb-3 sm:px-6 lg:px-10"
+        className="flex items-center justify-between border-b border-border bg-background px-4 pb-3 sm:px-6 lg:px-10"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 font-heading text-base font-semibold tracking-tight text-foreground"
+          className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-foreground"
         >
           <AcademyLogo size={36} decorative priority />
           <span className="hidden sm:inline">An Nahda Academy</span>
           <span className="sm:hidden">An Nahda</span>
         </Link>
-        <span className="rounded-lg bg-background/70 px-2.5 py-1 text-xs font-medium text-primary-strong backdrop-blur-sm">
+        <span className="rounded-md border border-border bg-primary-wash px-2.5 py-1 text-xs font-medium tracking-wider text-primary-strong uppercase">
           Student portal
         </span>
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-10 sm:px-6 lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-12 lg:px-10 lg:pb-16">
-        {/* Brand story — visible on all breakpoints, denser on mobile */}
-        <section className="space-y-5 pt-2 lg:space-y-8 lg:pt-0">
-          <div className="space-y-3">
-            <p className="text-xs font-medium tracking-wide text-primary-strong uppercase sm:text-sm">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:px-10 lg:py-14">
+        {/* Brand column */}
+        <section className="space-y-6 lg:space-y-8">
+          <div className="space-y-4">
+            <p className="text-xs font-medium tracking-[0.18em] text-primary-strong uppercase">
               Enrollment &amp; billing
             </p>
-            <h2 className="font-heading text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-5xl">
-            Your Arabic learning journey starts here
+            <h2 className="font-display text-4xl leading-[1.06] font-normal tracking-tight text-balance text-foreground sm:text-5xl">
+              Enrollment and fee records in one clear portal.
             </h2>
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Teaching stays on Telegram and Zoom. This portal keeps who is
-              enrolled and who has paid clear — never mixed into one total.
+            <p className="max-w-md text-base leading-relaxed text-muted-foreground">
+              Live classes run on Zoom and Telegram. Sign in to view your
+              enrollments, pay dues, and track payment records.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {HIGHLIGHTS.map(({ label, hint, icon: Icon, tone, iconTone }) => (
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            {HIGHLIGHTS.map(({ label, hint, icon: Icon }) => (
               <div
                 key={label}
-                className={cn('rounded-xl p-3 sm:p-4', tone)}
+                className="rounded-lg border border-border bg-primary-wash p-3 sm:p-4"
               >
-                <span
-                  className={cn(
-                    'mb-2 flex size-8 items-center justify-center rounded-lg sm:size-9',
-                    iconTone,
-                  )}
-                >
+                <span className="mb-2 flex size-8 items-center justify-center rounded-md bg-background text-primary-strong sm:size-9">
                   <Icon className="size-4" />
                 </span>
-                <p className="font-heading text-sm font-semibold sm:text-base">
+                <p className="text-sm font-semibold text-foreground sm:text-base">
                   {label}
                 </p>
-                <p className="mt-0.5 text-xs opacity-80">{hint}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
               </div>
             ))}
           </div>
@@ -132,10 +109,10 @@ export function AuthShell({
           </p>
         </section>
 
-        {/* Form card — app sheet */}
+        {/* Form card */}
         <main
           className={cn(
-            'w-full rounded-xl bg-background p-5 sm:p-7 lg:p-8',
+            'w-full rounded-xl border border-border bg-background p-5 shadow-xs sm:p-7 lg:p-8',
             className,
           )}
           style={{

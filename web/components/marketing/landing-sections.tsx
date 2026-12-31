@@ -9,11 +9,16 @@ import {
   CheckIcon,
   ClockIcon,
   CreditCardIcon,
+  HandIcon,
   LayersIcon,
-  MoveHorizontalIcon,
+  MessageSquareIcon,
+  MicIcon,
+  MicOffIcon,
+  PauseIcon,
   PlayIcon,
   SendIcon,
   UserIcon,
+  UserRoundIcon,
   VideoIcon,
 } from 'lucide-react'
 
@@ -101,19 +106,25 @@ export function LandingTrustStrip() {
   )
 }
 
+const ARABIC_FONT =
+  'var(--font-ar-display), "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Geeza Pro", serif'
+
+const MINI_WAVE_BARS = ['h-2', 'h-3.5', 'h-4', 'h-2.5', 'h-4', 'h-3', 'h-2']
+
 /**
- * 2. Problem -> Solution: interactive split-screen reveal.
- * Left: muted grey recorded-course side. Right: deep emerald live-class side.
- * Divider shifts smoothly on hover/drag/range so the solution side visibly grows.
+ * 2. Problem -> Solution: clean two-panel side-by-side comparison.
+ * Left: muted grey/sand recorded-course panel with video player + empty comment box.
+ * Right: emerald/ivory mini live-class panel consistent with the hero tab window (voice-only ustaz).
+ * Light scroll-triggered entrance only — zero pinning, zero scrub, fast on phone.
  */
 export function LandingContrast() {
   const { contrast } = LANDING_CONTENT
   const rootRef = useRef<HTMLElement>(null)
-  const [splitPct, setSplitPct] = useState(50) // % width of muted left side
 
   useGsapContext(rootRef, (gsap) => {
     const root = rootRef.current
     if (!root) return
+
     const rule = root.querySelector('[data-chapter-rule]')
     if (rule) {
       gsap.fromTo(
@@ -121,30 +132,66 @@ export function LandingContrast() {
         { scaleX: 0 },
         {
           scaleX: 1,
-          duration: 0.72,
+          duration: 0.65,
           ease: 'power3.out',
           clearProps: 'transform',
-          scrollTrigger: { trigger: root, start: 'top 82%', once: true },
+          scrollTrigger: { trigger: root, start: 'top 84%', once: true },
         },
       )
     }
 
-    const mm = gsap.matchMedia()
-    mm.add('(min-width: 1024px)', () => {
-      const obj = { val: 54 }
-      gsap.to(obj, {
-        val: 34,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          start: 'top 55%',
-          end: 'bottom 55%',
-          scrub: 0.5,
-          onUpdate: () => setSplitPct(Math.round(obj.val)),
+    const panels = root.querySelectorAll('[data-contrast-panel]')
+    if (panels.length) {
+      gsap.fromTo(
+        panels,
+        { opacity: 0, y: 14 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.55,
+          stagger: 0.1,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: panels[0], start: 'top 84%', once: true },
         },
-      })
-    })
-    return () => mm.revert()
+      )
+    }
+
+    const leftSteps = root.querySelectorAll('[data-step-left]')
+    if (leftSteps.length) {
+      gsap.fromTo(
+        leftSteps,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.4,
+          stagger: 0.08,
+          delay: 0.12,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: panels[0], start: 'top 82%', once: true },
+        },
+      )
+    }
+
+    const rightSteps = root.querySelectorAll('[data-step-right]')
+    if (rightSteps.length) {
+      gsap.fromTo(
+        rightSteps,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.4,
+          stagger: 0.08,
+          delay: 0.18,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: { trigger: panels[0], start: 'top 82%', once: true },
+        },
+      )
+    }
   }, [])
 
   return (
@@ -154,7 +201,7 @@ export function LandingContrast() {
       className="scroll-mt-20 border-b border-sand bg-background py-16 sm:py-20 lg:py-24"
       aria-labelledby="contrast-heading"
     >
-      <Container width="marketing" className="space-y-10">
+      <Container width="marketing" className="space-y-8 sm:space-y-10">
         <ChapterHeader
           chapter={contrast.chapter}
           eyebrow={contrast.eyebrow}
@@ -163,151 +210,273 @@ export function LandingContrast() {
           headingId="contrast-heading"
         />
 
-        {/* Desktop interactive split screen */}
-        <div
-          className="relative hidden min-h-[27rem] overflow-hidden rounded-2xl border border-sand lg:block"
-          onMouseLeave={() => setSplitPct(38)}
-        >
-          {/* Base full emerald LIVE SOLUTION layer */}
-          <div className="flex h-full min-h-[24rem] w-full flex-col justify-between bg-emerald-deep p-8 text-ivory lg:min-h-[27rem] lg:p-12">
-            <div className="ml-auto w-full max-w-md text-right">
-              <span className="inline-flex items-center gap-2 rounded-md border border-ivory/25 px-3 py-1 text-xs font-semibold tracking-wider text-ivory">
-                <span className="size-2 rounded-full bg-ivory" />
-                {contrast.solution.label}
-              </span>
-              <h3 className="mt-4 font-display text-3xl leading-[1.3] font-medium text-ivory lg:text-4xl">
-                {contrast.solution.title}
-              </h3>
-            </div>
-
-            <ul className="ml-auto grid w-full max-w-md gap-3">
-              {contrast.solution.items.map((item) => (
-                <li
-                  key={item.label}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-ivory/20 bg-emerald-mid/35 px-4 py-3.5"
-                >
-                  <span className="flex items-center gap-2.5 text-base font-medium text-ivory">
-                    <CheckIcon className="size-4 shrink-0 text-ivory" />
-                    {item.label}
-                  </span>
-                  <span className="shrink-0 text-xs font-medium text-ivory/80">
-                    {item.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Sliding left muted RECORDED PROBLEM layer using clip-path for crisp split */}
-          <div
-            className="absolute inset-0 flex flex-col justify-between bg-[#E9E6DE] p-8 text-ink transition-[clip-path] duration-300 ease-out lg:p-12"
-            style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+        {/* Two panels: side-by-side on tablet/desktop, stacked on phone */}
+        <div className="grid gap-5 md:grid-cols-2 lg:gap-6">
+          {/* LEFT PANEL — Recorded course (muted grey/sand) */}
+          <article
+            data-contrast-panel
+            className="flex flex-col justify-between gap-5 rounded-2xl border border-[#CFC8B8] bg-[#ECE8DF] p-5 text-ink sm:p-6"
           >
-            <div className="max-w-md">
-              <span className="inline-flex items-center gap-2 rounded-md border border-[#C9C3B6] bg-background/70 px-3 py-1 text-xs font-semibold tracking-wider text-muted-foreground">
-                <PlayIcon className="size-3" />
-                {contrast.problem.label}
-              </span>
-              <h3 className="mt-4 font-display text-3xl leading-[1.3] font-medium text-foreground/85 lg:text-4xl">
-                {contrast.problem.title}
-              </h3>
-            </div>
+            <div className="space-y-4">
+              {/* Header */}
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CFC8B8] bg-[#F6F3EC] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground">
+                  <PlayIcon className="size-3" />
+                  {contrast.problem.label}
+                </span>
+                <h3 className="font-display text-2xl leading-[1.3] font-medium text-foreground/85 sm:text-[1.75rem]">
+                  {contrast.problem.title}
+                </h3>
+              </div>
 
-            <ul className="grid max-w-md gap-3">
-              {contrast.problem.items.map((item, idx) => (
-                <li
-                  key={item.label}
-                  className="space-y-2 rounded-xl border border-[#D4CFC3] bg-background/60 px-4 py-3"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-base text-muted-foreground">
-                      {item.label}
+              {/* Small video-player visual */}
+              <div className="overflow-hidden rounded-xl border border-[#C7C0B0] bg-[#454A46] text-[#ECEAE3]">
+                <div className="relative flex aspect-[16/7.6] flex-col items-center justify-center px-4 py-3 md:aspect-[16/8.6] lg:aspect-[16/7.1]">
+                  {/* Arabic lesson thumbnail text */}
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    className="select-none text-3xl leading-[1.2] text-[#ECEAE3]/80 sm:text-[2.15rem]"
+                    style={{ fontFamily: ARABIC_FONT }}
+                  >
+                    {contrast.problem.videoArabic}
+                  </span>
+                  <span className="mt-1 text-[11px] text-[#ECEAE3]/65">
+                    {contrast.problem.videoArabicSub}
+                  </span>
+
+                  {/* Muted pause/play control button overlay */}
+                  <span
+                    aria-hidden
+                    className="mt-3 flex size-9 items-center justify-center rounded-full border border-[#ECEAE3]/35 bg-[#2F3330]/80 text-[#ECEAE3]"
+                  >
+                    <PauseIcon className="size-4" strokeWidth={2} />
+                  </span>
+                </div>
+
+                {/* Progress bar footer */}
+                <div className="space-y-1.5 border-t border-[#ECEAE3]/12 bg-[#383C39] px-3 py-2">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEAE3]/20">
+                    <div className="h-full w-[34%] rounded-full bg-[#A5AAA6]" />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-[#ECEAE3]/70">
+                    <span className="inline-flex items-center gap-1.5">
+                      <PlayIcon className="size-2.5" />
+                      {contrast.problem.label}
                     </span>
-                    <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                      {item.status}
+                    <span className="tabular-nums">
+                      {contrast.problem.videoProgressTime}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#D8D3C8]">
-                    <div
-                      className="h-full rounded-full bg-[#9CA39F]"
-                      style={{ width: idx === 0 ? '28%' : idx === 1 ? '10%' : '18%' }}
-                    />
+                </div>
+              </div>
+
+              {/* 3 step chips */}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
+                {contrast.problem.steps.map((step, i) => (
+                  <div
+                    key={step}
+                    data-step-left
+                    className="inline-flex items-center gap-1.5 sm:gap-2"
+                  >
+                    {i > 0 ? (
+                      <ArrowRightIcon
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-[#8F897C]"
+                      />
+                    ) : null}
+                    <span className="inline-flex items-center rounded-full border border-[#C7C0B0] bg-[#F6F3EC] px-2.5 py-1 text-[11.5px] font-medium text-foreground/80 sm:text-xs">
+                      {step}
+                    </span>
                   </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+                ))}
+              </div>
+            </div>
 
-          {/* Interactive divider handle */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 z-20 flex w-0 -translate-x-1/2 items-center justify-center border-l-2 border-ivory transition-[left] duration-300 ease-out"
-            style={{ left: `${splitPct}%` }}
+            {/* Empty comment box visual */}
+            <div className="space-y-1.5 rounded-xl border border-dashed border-[#BFB8A7] bg-[#F6F3EC] px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <MessageSquareIcon className="size-3.5 text-[#8F897C]" />
+                  {contrast.problem.commentPlaceholder}
+                </span>
+              </div>
+              <p className="pl-5 text-[10px] text-[#857F73]">
+                {contrast.problem.commentStatus}
+              </p>
+            </div>
+          </article>
+
+          {/* RIGHT PANEL — Live small batch (emerald/ivory, consistent with hero window) */}
+          <article
+            data-contrast-panel
+            className="flex flex-col justify-between gap-5 rounded-2xl border border-emerald-deep bg-emerald-deep p-5 text-ivory sm:p-6"
           >
-            <span className="flex size-10 items-center justify-center rounded-full border border-sand bg-ivory text-emerald-deep shadow-sm">
-              <MoveHorizontalIcon className="size-4" />
-            </span>
-          </div>
+            <div className="space-y-4">
+              {/* Header */}
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 bg-emerald-mid/40 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-ivory">
+                  <span className="size-1.5 rounded-full bg-ivory" />
+                  {contrast.solution.label}
+                </span>
+                <h3 className="font-display text-2xl leading-[1.3] font-medium text-ivory sm:text-[1.75rem]">
+                  {contrast.solution.title}
+                </h3>
+              </div>
 
-          {/* Accessible range overlay for dragging / keyboard shifting */}
-          <input
-            type="range"
-            min={18}
-            max={78}
-            value={splitPct}
-            onChange={(e) => setSplitPct(Number(e.target.value))}
-            aria-label="রেকর্ডেড বনাম লাইভ ব্যাচ তুলনা স্লাইডার"
-            className="absolute inset-0 z-30 h-full w-full cursor-ew-resize opacity-0"
-          />
-        </div>
-
-        {/* Tablet 2-column side-by-side & Mobile clean stacked contrast */}
-        <div className="grid gap-4 md:grid-cols-2 lg:hidden">
-          <div className="rounded-xl border border-[#D4CFC3] bg-[#E9E6DE] p-5 text-ink">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <PlayIcon className="size-3" />
-              {contrast.problem.label}
-            </span>
-            <h3 className="mt-2 font-display text-2xl leading-[1.3] font-medium">
-              {contrast.problem.title}
-            </h3>
-            <ul className="mt-4 space-y-2.5">
-              {contrast.problem.items.map((item) => (
-                <li
-                  key={item.label}
-                  className="flex items-center justify-between gap-2 border-b border-[#D4CFC3] pb-2 text-sm text-muted-foreground last:border-0 last:pb-0"
-                >
-                  <span>{item.label}</span>
-                  <span className="text-xs">{item.status}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-xl border border-emerald-deep bg-emerald-deep p-5 text-ivory">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ivory/80">
-              <span className="size-2 rounded-full bg-ivory" />
-              {contrast.solution.label}
-            </span>
-            <h3 className="mt-2 font-display text-2xl leading-[1.3] font-medium">
-              {contrast.solution.title}
-            </h3>
-            <ul className="mt-4 space-y-2.5">
-              {contrast.solution.items.map((item) => (
-                <li
-                  key={item.label}
-                  className="flex items-center justify-between gap-2 border-b border-ivory/15 pb-2 text-sm text-ivory/90 last:border-0 last:pb-0"
-                >
-                  <span className="flex items-center gap-2">
-                    <CheckIcon className="size-4 shrink-0" />
-                    {item.label}
+              {/* Mini live-class window visual (consistent with hero tab, voice-only ustaz) */}
+              <div className="overflow-hidden rounded-xl border border-sand/90 bg-ivory text-ink">
+                {/* Mini top tab bar */}
+                <div className="flex items-center justify-between gap-2 border-b border-sand bg-[#F2ECE0] px-3 py-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span aria-hidden className="flex items-center gap-1">
+                      <span className="size-1.5 rounded-full bg-emerald-deep/30" />
+                      <span className="size-1.5 rounded-full bg-emerald-mid/40" />
+                      <span className="size-1.5 rounded-full bg-[#C8B99F]" />
+                    </span>
+                    <span className="truncate font-sans text-[10.5px] font-medium text-ink">
+                      {contrast.solution.tabTitle}
+                    </span>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sand bg-ivory px-2 py-0.5 font-sans text-[9px] font-semibold tracking-[0.1em] text-ink uppercase">
+                    <span className="size-1.5 rounded-full bg-destructive" />
+                    LIVE
                   </span>
-                  <span className="text-xs text-ivory/75">{item.status}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </div>
+
+                {/* Mini interior */}
+                <div className="space-y-2.5 bg-[#F5F0E6] p-3">
+                  {/* Mini Arabic whiteboard + Ustaz voice row */}
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className="col-span-6 flex flex-col items-center justify-center rounded-lg border border-sand bg-[#FFFDF8] px-2 py-3 sm:py-3.5 lg:py-4">
+                      <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="select-none text-[2.25rem] leading-[1.05] text-emerald-deep lg:text-[2.6rem]"
+                          style={{ fontFamily: ARABIC_FONT }}
+                        >
+                          {contrast.solution.boardArabicLetter}
+                        </span>
+                        <span aria-hidden className="h-8 w-px bg-sand" />
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="select-none text-[1.45rem] leading-[1.2] text-emerald-deep lg:text-[1.7rem]"
+                          style={{ fontFamily: ARABIC_FONT }}
+                        >
+                          {contrast.solution.boardArabicWord}
+                        </span>
+                      </div>
+                      <span className="mt-1 text-[9.5px] leading-tight text-muted-foreground sm:text-[10px]">
+                        {contrast.solution.boardCaption}
+                      </span>
+                    </div>
+
+                    {/* Ustaz voice-only waveform tile */}
+                    <div className="col-span-6 flex flex-col justify-between rounded-lg bg-emerald-deep px-2.5 py-2.5 text-ivory sm:px-3 sm:py-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-emerald-mid text-ivory">
+                          <MicIcon className="size-3" strokeWidth={2.3} />
+                        </span>
+                        <span className="truncate font-display text-xs font-semibold sm:text-[13px]">
+                          {contrast.solution.ustazLabel}
+                        </span>
+                        <span className="ml-auto hidden rounded-full bg-ivory/15 px-1.5 py-0.5 text-[8.5px] leading-none text-ivory/90 lg:inline-block">
+                          {contrast.solution.ustazNote}
+                        </span>
+                      </div>
+
+                      <div
+                        aria-hidden
+                        className="mt-2 flex h-6 items-center justify-center gap-[3.5px]"
+                      >
+                        {MINI_WAVE_BARS.map((h, i) => (
+                          <span
+                            key={i}
+                            className={cn('w-[3px] rounded-full bg-sand', h)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mini student name tiles (2x2: names + neutral icons only, strict parda) */}
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                    {contrast.solution.students.map((s) => (
+                      <div
+                        key={s.name}
+                        className={cn(
+                          'flex items-center justify-between gap-1.5 rounded-md border px-2 py-1.5 sm:px-2.5',
+                          s.status === 'mic'
+                            ? 'border-emerald-mid/60 bg-ivory'
+                            : 'border-sand bg-ivory/95',
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full border border-sand bg-[#EFE9DD] text-ink-muted">
+                            <UserRoundIcon className="size-3.5" strokeWidth={2} />
+                            {s.status === 'hand' ? (
+                              <span className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full border border-ivory bg-emerald-deep text-ivory">
+                                <HandIcon className="size-2" strokeWidth={2.2} />
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="truncate text-[11px] font-medium text-ink">
+                            {s.name}
+                          </span>
+                        </div>
+                        {s.status === 'mic' ? (
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-mid text-ivory">
+                            <MicIcon className="size-2.5" strokeWidth={2.2} />
+                          </span>
+                        ) : (
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#EFE9DD] text-muted-foreground">
+                            <MicOffIcon className="size-2.5" strokeWidth={2} />
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 step chips */}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
+                {contrast.solution.steps.map((step, i) => (
+                  <div
+                    key={step}
+                    data-step-right
+                    className="inline-flex items-center gap-1.5 sm:gap-2"
+                  >
+                    {i > 0 ? (
+                      <ArrowRightIcon
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-ivory/65"
+                      />
+                    ) : null}
+                    <span className="inline-flex items-center rounded-full border border-ivory/25 bg-emerald-mid/45 px-2.5 py-1 text-[11.5px] font-medium text-ivory sm:text-xs">
+                      {step}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Matching live answer bar */}
+            <div className="flex items-center gap-2 rounded-xl border border-ivory/20 bg-emerald-mid/35 px-3.5 py-3 text-xs font-medium text-ivory">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-ivory text-emerald-deep">
+                <CheckIcon className="size-3" strokeWidth={2.6} />
+              </span>
+              <span>{contrast.solution.responseText}</span>
+            </div>
+          </article>
         </div>
+
+        {/* One crisp concluding line below panels */}
+        <p className="text-center font-display text-lg leading-[1.5] font-medium text-ink sm:text-xl">
+          {contrast.closingLine}
+        </p>
       </Container>
     </section>
   )
